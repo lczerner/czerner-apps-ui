@@ -7,7 +7,7 @@ The source of the design is the design system artifact "Czerner Apps" (README, c
 | Export | File | Content |
 |---|---|---|
 | `czerner-apps-ui/tokens.css` | `css/tokens.css` | CSS custom properties: colors (light and dark theme), spacing, radius, sizes, shadow, font stacks. Generated from `tokens/tokens.json` |
-| `czerner-apps-ui/bundle.css` | `css/bundle.css` | The stylesheet of all components. It reads only tokens |
+| `czerner-apps-ui/bundle.css` | `css/bundle.css` | The stylesheet of all components. It reads only tokens, and `--drawer-top`, which the app sets (the Drawer guideline of the design system) |
 | `czerner-apps-ui/fonts.css` | `css/fonts.css` | `@font-face` rules of the vendored fonts in `fonts/` |
 | `czerner-apps-ui/icons` | `src/icons.ts` | The 31 line icons as data (`ICONS`, `IconName`, `IconShape`) |
 | `czerner-apps-ui/third-party.json` | `third-party.json` | The third-party works in this package (the fonts) for the notices and the SBOM of an app |

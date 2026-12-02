@@ -59,7 +59,8 @@ code { background: var(--surface-sunken); padding: 1px 4px; border-radius: var(-
 
 /* ---------- Shell ---------- */
 .demo-strip { background: var(--demo); color: var(--demo-ink); font-weight: 600; font-size: 13px; line-height: 18px; text-align: center; padding: 5px 16px; }
-.appbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--space-3); height: var(--appbar-h); padding: 0 var(--space-4); background: var(--chrome); color: var(--chrome-ink); border-bottom: 3px solid var(--signal-bright); }
+/* z-index 11: above the drawer (10), so that a popover of the bar (the notification list) is not behind an open drawer. */
+.appbar { position: sticky; top: 0; z-index: 11; display: flex; align-items: center; gap: var(--space-3); height: var(--appbar-h); padding: 0 var(--space-4); background: var(--chrome); color: var(--chrome-ink); border-bottom: 3px solid var(--signal-bright); }
 .appbar-brand { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--chrome-ink); text-decoration: none; font-weight: 600; font-size: 16px; white-space: nowrap; }
 .appbar-brand .mark { font-size: 18px; }
 .appbar-meta { color: var(--chrome-muted); font-size: 13px; white-space: nowrap; }
@@ -67,10 +68,17 @@ code { background: var(--surface-sunken); padding: 1px 4px; border-radius: var(-
 .appbar input[type='search'], .appbar input[type='text'], .appbar select, .gate-top select { background: var(--chrome-raised); color: var(--chrome-ink); border-color: var(--chrome-line); }
 .appbar input::placeholder { color: var(--chrome-muted); }
 .appbar .btn, .gate-top .btn { background: var(--chrome-raised); color: var(--chrome-ink); border-color: var(--chrome-line); }
-.appbar .btn:hover, .gate-top .btn:hover { border-color: var(--chrome-muted); background: var(--chrome-raised); }
+/* :not(:disabled) as in .btn:hover:not(:disabled): else that rule wins and a hovered button in the bar turns white. */
+.appbar .btn:hover:not(:disabled), .gate-top .btn:hover:not(:disabled) { border-color: var(--chrome-muted); background: var(--chrome-raised); }
 .appbar .btn-primary { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); }
-.appbar .btn-primary:hover { background: var(--signal-hover); border-color: var(--signal-hover); }
+.appbar .btn-primary:hover:not(:disabled) { background: var(--signal-hover); border-color: var(--signal-hover); }
 .appbar :focus-visible, .gate-top :focus-visible { outline-color: var(--chrome-ink); }
+/* A popover in the bar (the notification list) is a light surface: its controls keep the normal style, not the chrome style. */
+.appbar .popover .btn { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+.appbar .popover .btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--line-control); }
+.appbar .popover .btn-ghost { background: transparent; border-color: transparent; color: var(--signal); }
+.appbar .popover .btn-ghost:hover:not(:disabled) { background: var(--signal-soft); border-color: transparent; }
+.appbar .popover :focus-visible { outline-color: var(--signal); }
 .appbar-end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
 
 .shell { display: grid; grid-template-columns: var(--sidenav-w) minmax(0, 1fr); min-height: calc(100vh - var(--appbar-h) - var(--infobar-h)); }
@@ -287,7 +295,8 @@ dialog::backdrop { background: var(--scrim); }
 .dialog-foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--line); background: var(--surface); }
 .dialog-static { position: static; display: flex; }
 
-.drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 10; width: min(var(--drawer-w), 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-overlay); overflow-y: auto; overflow-wrap: anywhere; }
+/* The drawer starts below the app bar: the app sets --drawer-top to the bottom edge of the bar (it moves when the page scrolls). Without it, the drawer starts at the top of the window. */
+.drawer { position: fixed; top: var(--drawer-top, 0); right: 0; bottom: 0; z-index: 10; width: min(var(--drawer-w), 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-overlay); overflow-y: auto; overflow-wrap: anywhere; }
 .drawer-head { position: sticky; top: 0; z-index: 1; background: var(--surface); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5) var(--space-3); border-bottom: 1px solid var(--line); }
 .drawer-title { display: flex; align-items: flex-start; gap: var(--space-3); }
 .drawer-title h2 { flex: 1; }

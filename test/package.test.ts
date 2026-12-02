@@ -27,7 +27,10 @@ test('bundle.css reads only tokens that exist', () => {
   const bundle = read('css/bundle.css');
   const defined = new Set([...read('css/tokens.css').matchAll(/--([a-z0-9-]+):/g), ...bundle.matchAll(/--([a-z0-9-]+)\s*:/g)].map((m) => m[1]));
   const used = new Set([...bundle.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]));
-  assert.deepEqual([...used].filter((n) => !defined.has(n)), []);
+  // Variables that the app sets at run time. Each use has a fallback in bundle.css.
+  const APP_VARS = new Set(['drawer-top']);
+  assert.deepEqual([...used].filter((n) => !defined.has(n) && !APP_VARS.has(n)), []);
+  for (const n of APP_VARS) assert.match(bundle, new RegExp(`var\\(--${n}, [^)]+\\)`), n);
 });
 
 test('no stylesheet loads from the network', () => {
