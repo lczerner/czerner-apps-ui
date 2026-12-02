@@ -108,7 +108,9 @@ body.has-infobar { padding-bottom: var(--infobar-h); }
   .appbar { position: static; flex-wrap: wrap; height: auto; padding: var(--space-2) var(--space-3); }
   .appbar .search { order: 9; flex-basis: 100%; max-width: none; }
 }
-@media (max-width: 640px) { .infobar .opt { display: none; } }
+/* Narrow windows: the bar stays 1 line. Without the app name and the author below 760px (also with wide fonts), with less space below 420px. */
+@media (max-width: 760px) { .infobar .opt { display: none; } .infobar > .opt:first-child + *::before { content: none; } }
+@media (max-width: 420px) { .infobar { padding: 0 var(--space-2); gap: 6px; } .infobar > * + *::before { margin-right: 6px; } }
 @media print { .appbar, .sidenav, .infobar, .demo-strip, .page-actions, .toolbar, td.actions { display: none !important; } .shell { display: block; } }
 
 /* ---------- Page header ---------- */
@@ -354,6 +356,8 @@ dialog::backdrop { background: var(--scrim); }
 .gate-body { padding: var(--space-6); }
 .gate-body h1 { margin-bottom: var(--space-3); }
 .gate-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-5); }
+/* Narrow windows (360px): the top band wraps (mark and name, then the buttons), with less space. */
+@media (max-width: 600px) { .gate { padding: var(--space-3); } .gate-top { flex-wrap: wrap; row-gap: var(--space-2); padding: var(--space-3) var(--space-4); } .gate-body { padding: var(--space-4); } }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); margin-top: var(--space-4); }
 .choice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .choice p { flex: 1; color: var(--ink-muted); margin: 0; }
