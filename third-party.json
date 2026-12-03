@@ -1,0 +1,23 @@
+{
+  "note": "Third-party works inside this package that ship in an app. scripts in the apps read this file for THIRD-PARTY-NOTICES.md and the runtime SBOM. Keep it in step with scripts/fonts.mjs and package.json.",
+  "components": [
+    {
+      "name": "IBM Plex Sans",
+      "version": "5.3.0",
+      "license": "OFL-1.1",
+      "source": "npm:@fontsource/ibm-plex-sans@5.3.0",
+      "files": "fonts/ibm-plex-sans-*.woff2",
+      "licenseFile": "fonts/OFL-IBM-Plex-Sans.txt",
+      "note": "Subsets of the Fontsource woff2 files (scripts/fonts.mjs)."
+    },
+    {
+      "name": "JetBrains Mono",
+      "version": "5.3.0",
+      "license": "OFL-1.1",
+      "source": "npm:@fontsource/jetbrains-mono@5.3.0",
+      "files": "fonts/jetbrains-mono-*.woff2",
+      "licenseFile": "fonts/OFL-JetBrains-Mono.txt",
+      "note": "Subsets of the Fontsource woff2 files (scripts/fonts.mjs)."
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: MIT
+// Copyright 2026, Lukáš Czerner <lukas@czerner.cz>
+// Checks of the package: generated files are up to date, the stylesheet reads only defined
+// tokens, nothing loads from the network, the text tokens have enough contrast, and the
+// license list agrees with the font packages. Run: npm test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { tokensCss } from '../scripts/tokens.mjs';
+import { css as fontsCss, FAMILIES } from '../scripts/fonts.mjs';
+import { ICONS } from '../src/icons.ts';
+
+const read = (p: string) => readFileSync(p, 'utf8');
+const tokens = JSON.parse(read('tokens/tokens.json'));
+const pkg = JSON.parse(read('package.json'));
+
+test('css/tokens.css is generated from tokens/tokens.json', () => {
+  assert.equal(read('css/tokens.css'), tokensCss(tokens));
+});
+
+test('css/fonts.css and the font files are up to date', () => {
+  assert.equal(read('css/fonts.css'), fontsCss());
+  for (const m of read('css/fonts.css').matchAll(/url\('\.\.\/(fonts\/[a-z0-9-]+\.woff2)'\)/g)) assert.ok(existsSync(m[1]), m[1]);
+});
+
+test('bundle.css reads only tokens that exist', () => {
+  const bundle = read('css/bundle.css');
+  const defined = new Set([...read('css/tokens.css').matchAll(/--([a-z0-9-]+):/g), ...bundle.matchAll(/--([a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+  const used = new Set([...bundle.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]));
+  // Variables that the app sets at run time. Each use has a fallback in bundle.css.
+  const APP_VARS = new Set(['drawer-top']);
+  assert.deepEqual([...used].filter((n) => !defined.has(n) && !APP_VARS.has(n)), []);
+  for (const n of APP_VARS) assert.match(bundle, new RegExp(`var\\(--${n}, [^)]+\\)`), n);
+});
+
+test('no stylesheet loads from the network', () => {
+  for (const f of ['css/bundle.css', 'css/tokens.css']) {
+    const text = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(text, /url\(|@import/, f);
+  }
+  const urls = [...read('css/fonts.css').matchAll(/url\(([^)]*)\)/g)].map((m) => m[1]);
+  assert.ok(urls.length > 0);
+  for (const u of urls) assert.match(u, /^'\.\.\/fonts\/[a-z0-9-]+\.woff2'$/);
+});
+
+// WCAG 2.1 relative luminance and contrast ratio of 2 hex colors.
+const lum = (hex: string) => {
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? [...h].map((x) => x + x).join('') : h.slice(0, 6);
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (a: string, b: string) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+
+test('text tokens have 4.5:1 on the page grounds in each theme', () => {
+  const colors = new Map<string, Record<string, string>>(tokens.color.tokens.map((t: { name: string; value: unknown }) => [t.name, t.value]));
+  const value = (name: string, theme: string): string => {
+    const v = colors.get(name);
+    assert.ok(v, name);
+    const s = typeof v === 'string' ? v : (v[theme] ?? v[tokens.color.themes[0].id]);
+    const alias = /^\{(.+)\}$/.exec(s);
+    return alias ? value(alias[1], theme) : s;
+  };
+  const texts = ['ink', 'ink-muted', 'ink-subtle', 'success', 'warning', 'danger', 'planned', 'signal-blue', 'signal-teal', 'signal-plum', 'signal-slate'];
+  const grounds = ['surface', 'canvas', 'surface-sunken'];
+  const fails: string[] = [];
+  for (const { id } of tokens.color.themes)
+    for (const t of texts)
+      for (const g of grounds) {
+        const r = ratio(value(t, id), value(g, id));
+        if (r < 4.5) fails.push(`${id}: ${t} on ${g} = ${r.toFixed(2)}`);
+      }
+  assert.deepEqual(fails, []);
+});
+
+test('icons are valid 24px line icons', () => {
+  assert.equal(Object.keys(ICONS).length, 31);
+  for (const [name, shapes] of Object.entries(ICONS)) {
+    assert.ok(/^[a-z][a-z-]*$/.test(name), name);
+    assert.ok(shapes.length > 0, name);
+    for (const s of shapes) if ('d' in s) assert.match(s.d, /^M[0-9MmLlHhVvCcSsQqTtAaZz .,-]+$/, name);
+  }
+});
+
+test('third-party.json lists each vendored font with its package version and license file', () => {
+  const list = JSON.parse(read('third-party.json')).components;
+  assert.equal(list.length, FAMILIES.length);
+  for (const f of FAMILIES) {
+    const entry = list.find((c: { name: string }) => c.name === f.family);
+    assert.ok(entry, f.family);
+    assert.equal(entry.source, `npm:${f.pkg}@${pkg.devDependencies[f.pkg]}`);
+    assert.equal(entry.version, pkg.devDependencies[f.pkg]);
+    assert.equal(entry.licenseFile, `fonts/${f.license}`);
+    assert.match(read(entry.licenseFile), /SIL Open Font License, Version 1\.1/);
+    assert.equal(entry.license, 'OFL-1.1');
+  }
+});
+
+test('the package has no runtime dependencies', () => {
+  assert.equal(pkg.dependencies, undefined);
+});
+
+test('each source file starts with the license header', () => {
+  const files = ['css/bundle.css', 'css/tokens.css', 'css/fonts.css', 'src/icons.ts', 'scripts/tokens.mjs', 'scripts/fonts.mjs', 'test/package.test.ts', 'Makefile'];
+  for (const f of files) {
+    const head = read(f).split('\n').slice(0, 4).join('\n');
+    assert.match(head, /SPDX-License-Identifier: MIT/, f);
+    assert.match(head, /Copyright 2026, Lukáš Czerner <lukas@czerner\.cz>/, f);
+  }
+});
