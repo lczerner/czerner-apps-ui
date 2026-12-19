@@ -363,6 +363,8 @@ dialog::backdrop { background: var(--scrim); }
 .popover { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(400px, calc(100vw - 32px)); max-height: min(70vh, 540px); overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-overlay); padding: var(--space-2); }
 .popover-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-1) var(--space-2) var(--space-2); }
 .notif { display: flex; gap: var(--space-3); padding: 10px var(--space-2); border-radius: var(--radius-sm); color: inherit; text-decoration: none; }
+/* A notice's text takes the rest of the row and breaks a long word (a link in a post's title) only where it alone does not fit. */
+.notif > :not(.icon) { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .notif:hover { background: var(--surface-hover); }
 .notif.unread { background: var(--signal-soft); }
 .notif.unread:hover { background: color-mix(in srgb, var(--signal-soft) 85%, var(--signal)); }
