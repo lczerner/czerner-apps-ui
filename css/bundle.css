@@ -274,7 +274,8 @@ a.card:hover { border-color: var(--line-strong); }
 @media (max-width: 700px) { .rank { grid-template-columns: 24px minmax(0, 1fr) max-content; } .rank .bar { display: none; } }
 
 /* ---------- Tables ---------- */
-.table-box { max-width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
+/* position: relative makes the box the containing block of an .sr-only text in a cell: without it, a hidden text past the box's scrolled edge widens the page. */
+.table-box { position: relative; max-width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { text-align: left; vertical-align: top; padding: 10px var(--space-3); border-bottom: 1px solid var(--line); }
 .table th { background: var(--surface-sunken); color: var(--ink-muted); font: 600 13px/18px var(--font-sans); white-space: nowrap; }
