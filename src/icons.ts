@@ -49,6 +49,14 @@ export const ICONS = {
   'minus-circle': [c(12, 12, 9), p('M8 12h8')],
   file: [p('M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z'), p('M14 3v6h6')],
   inbox: [p('M3 13h5l2 3h4l2-3h5'), p('M5 5h14l2 8v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6z')],
+  verified: [p('M12 2.5l2.8 2.7 3.9.1.1 3.9 2.7 2.8-2.7 2.8-.1 3.9-3.9.1-2.8 2.7-2.8-2.7-3.9-.1-.1-3.9L2.5 12l2.7-2.8.1-3.9 3.9-.1z'), p('M8.5 12l2.5 2.5 4.5-5')],
+  chart: [p('M4 4v16h16'), p('M8 16v-4M12 16V8M16 16v-6')],
+  external: [p('M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5'), p('M14 4h6v6M20 4l-9 9')],
+  upload: [p('M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3'), p('M12 15V4M7 9l5-5 5 5')],
+  download: [p('M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3'), p('M12 4v11M7 10l5 5 5-5')],
+  'chevron-left': [p('M15 6l-6 6 6 6')],
+  'chevron-right': [p('M9 6l6 6-6 6')],
+  play: [c(12, 12, 9), p('M10 8v8l6-4z')],
 } as const satisfies Record<string, readonly IconShape[]>;
 
 export type IconName = keyof typeof ICONS;

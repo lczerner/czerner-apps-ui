@@ -11,7 +11,8 @@
 // { name, value, usage }. A color value is a string (the first theme) or an object with
 // 1 value for each theme. "{other}" is an alias of another color token.
 // The first theme goes on :root. Each other theme goes on :root[data-theme='<id>'], with only
-// the values that differ from the first theme.
+// the values that differ from the first theme. A page prints in the first theme: a @media print block
+// gives each other theme the values of the first theme back (dark text on white paper).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +28,7 @@ export function tokensCss(tokens) {
   const themes = tokens.color.themes.map((t) => t.id);
   const [first] = themes;
   const decls = Object.fromEntries(themes.map((t) => [t, []]));
+  const print = Object.fromEntries(themes.map((t) => [t, []]));
   const seen = new Set();
   const colors = new Set(tokens.color.tokens.map((t) => t.name));
   const value = (v) => {
@@ -47,7 +49,11 @@ export function tokensCss(tokens) {
     const v = typeof t.value === 'object' && t.value !== null ? t.value : { [first]: t.value };
     if (v[first] === undefined) throw new Error(`token ${t.name} has no value for the theme ${first}`);
     decls[first].push(`  --${t.name}: ${value(v[first])};`);
-    for (const th of themes.slice(1)) if (v[th] !== undefined && v[th] !== v[first]) decls[th].push(`  --${t.name}: ${value(v[th])};`);
+    for (const th of themes.slice(1))
+      if (v[th] !== undefined && v[th] !== v[first]) {
+        decls[th].push(`  --${t.name}: ${value(v[th])};`);
+        print[th].push(`    --${t.name}: ${value(v[first])};`);
+      }
   };
   for (const [family, def] of Object.entries(tokens)) {
     if (family === 'type' || typeof def !== 'object' || def === null || !Array.isArray(def.tokens)) continue;
@@ -63,6 +69,9 @@ ${decls[first].join('\n')}
 }
 `;
   for (const th of themes.slice(1)) out += `:root[data-theme='${th}'] {\n${decls[th].join('\n')}\n}\n`;
+  out += '@media print {\n';
+  for (const th of themes.slice(1)) out += `  :root[data-theme='${th}'] {\n${print[th].join('\n')}\n  }\n`;
+  out += '}\n';
   return out;
 }
 

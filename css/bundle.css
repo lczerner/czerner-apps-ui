@@ -3,19 +3,23 @@
 /* Czerner Apps - the shared stylesheet of the app family.
    Load it after tokens.css. It reads only tokens (var(--name)); it declares no raw colors
    except inside the signal switch below.
-   App identity: set data-signal="blue|teal|plum|slate" on <html>. Theme: data-theme="light|dark". */
+   App identity: set data-signal="blue|teal|plum|slate|ocean|moss" on <html>. Theme: data-theme="light|dark". */
 
 /* ---------- App identity: the signal switch ---------- */
 :root[data-signal='blue'] { --signal: var(--signal-blue); --signal-bright: var(--signal-blue-bright); --signal-hover: var(--signal-blue-hover); --signal-soft: var(--signal-blue-soft); }
 :root[data-signal='teal'] { --signal: var(--signal-teal); --signal-bright: var(--signal-teal-bright); --signal-hover: var(--signal-teal-hover); --signal-soft: var(--signal-teal-soft); }
 :root[data-signal='plum'] { --signal: var(--signal-plum); --signal-bright: var(--signal-plum-bright); --signal-hover: var(--signal-plum-hover); --signal-soft: var(--signal-plum-soft); }
 :root[data-signal='slate'] { --signal: var(--signal-slate); --signal-bright: var(--signal-slate-bright); --signal-hover: var(--signal-slate-hover); --signal-soft: var(--signal-slate-soft); }
+:root[data-signal='ocean'] { --signal: var(--signal-ocean); --signal-bright: var(--signal-ocean-bright); --signal-hover: var(--signal-ocean-hover); --signal-soft: var(--signal-ocean-soft); }
+:root[data-signal='moss'] { --signal: var(--signal-moss); --signal-bright: var(--signal-moss-bright); --signal-hover: var(--signal-moss-hover); --signal-soft: var(--signal-moss-soft); }
 /* Set data-signal and data-theme only on <html>. Without data-signal the app gets Blue.
    A part of a page can show another app (previews, the family overview). */
 .sig-blue { --signal: var(--signal-blue); --signal-bright: var(--signal-blue-bright); --signal-hover: var(--signal-blue-hover); --signal-soft: var(--signal-blue-soft); }
 .sig-teal { --signal: var(--signal-teal); --signal-bright: var(--signal-teal-bright); --signal-hover: var(--signal-teal-hover); --signal-soft: var(--signal-teal-soft); }
 .sig-plum { --signal: var(--signal-plum); --signal-bright: var(--signal-plum-bright); --signal-hover: var(--signal-plum-hover); --signal-soft: var(--signal-plum-soft); }
 .sig-slate { --signal: var(--signal-slate); --signal-bright: var(--signal-slate-bright); --signal-hover: var(--signal-slate-hover); --signal-soft: var(--signal-slate-soft); }
+.sig-ocean { --signal: var(--signal-ocean); --signal-bright: var(--signal-ocean-bright); --signal-hover: var(--signal-ocean-hover); --signal-soft: var(--signal-ocean-soft); }
+.sig-moss { --signal: var(--signal-moss); --signal-bright: var(--signal-moss-bright); --signal-hover: var(--signal-moss-hover); --signal-soft: var(--signal-moss-soft); }
 
 /* ---------- Base ---------- */
 :root { color-scheme: light; }
@@ -59,11 +63,24 @@ code { background: var(--surface-sunken); padding: 1px 4px; border-radius: var(-
 
 /* ---------- Shell ---------- */
 .demo-strip { background: var(--demo); color: var(--demo-ink); font-weight: 600; font-size: 13px; line-height: 18px; text-align: center; padding: 5px 16px; }
-/* z-index 11: above the drawer (10), so that a popover of the bar (the notification list) is not behind an open drawer. */
-.appbar { position: sticky; top: 0; z-index: 11; display: flex; align-items: center; gap: var(--space-3); height: var(--appbar-h); padding: 0 var(--space-4); background: var(--chrome); color: var(--chrome-ink); border-bottom: 3px solid var(--signal-bright); }
+/* A strip that stays in view, also below 900px, and prints (a plain .demo-strip does not print). .sticky-top is above the app bar
+   (z-index 12): the app sets --appbar-top on <html> to the height of the strip, so that the bar sticks below it,
+   and --strip-bottom-h to the height of a .sticky-bottom strip. The text wraps, it is never cut. */
+.demo-strip.sticky-top, .demo-strip.sticky-bottom { position: sticky; z-index: 12; overflow-wrap: anywhere; }
+.demo-strip.sticky-top { top: 0; }
+.demo-strip.sticky-bottom { bottom: 0; }
+body.has-infobar .demo-strip.sticky-bottom { bottom: var(--infobar-h); }
+body.has-infobar:has(.demo-strip.sticky-bottom) .drawer { bottom: calc(var(--infobar-h) + var(--strip-bottom-h, 0px)); }
+/* z-index 11: above the drawer (10), so that a popover of the bar (the notification list) is not behind an open drawer.
+   --appbar-top: the app sets it to the height of a .demo-strip.sticky-top. Without it, the bar sticks at the top of the window. */
+.appbar { position: sticky; top: var(--appbar-top, 0px); z-index: 11; display: flex; align-items: center; gap: var(--space-3); height: var(--appbar-h); padding: 0 var(--space-4); background: var(--chrome); color: var(--chrome-ink); border-bottom: 3px solid var(--signal-bright); }
 .appbar-brand { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--chrome-ink); text-decoration: none; font-weight: 600; font-size: 16px; white-space: nowrap; }
 .appbar-brand .mark { font-size: 18px; }
 .appbar-meta { color: var(--chrome-muted); font-size: 13px; white-space: nowrap; }
+.appbar-meta:has(> .appbar-title) { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.appbar-meta:has(> .appbar-title) > * { flex: none; }
+/* A long title in the meta gets an ellipsis. The small items after it keep their width. */
+.appbar-meta > .appbar-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .appbar .search { flex: 1; max-width: 480px; }
 .appbar input[type='search'], .appbar input[type='text'], .appbar select, .gate-top select { background: var(--chrome-raised); color: var(--chrome-ink); border-color: var(--chrome-line); }
 .appbar input::placeholder { color: var(--chrome-muted); }
@@ -81,7 +98,7 @@ code { background: var(--surface-sunken); padding: 1px 4px; border-radius: var(-
 .appbar .popover :focus-visible { outline-color: var(--signal); }
 .appbar-end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
 
-.shell { display: grid; grid-template-columns: var(--sidenav-w) minmax(0, 1fr); min-height: calc(100vh - var(--appbar-h) - var(--infobar-h)); }
+.shell { display: grid; grid-template-columns: var(--sidenav-w) minmax(0, 1fr); min-height: calc(100vh - var(--appbar-top, 0px) - var(--appbar-h) - var(--infobar-h) - var(--strip-bottom-h, 0px)); }
 .main { min-width: 0; padding: var(--space-5) var(--space-5) var(--space-7); }
 .main-inner { max-width: var(--content-max); }
 
@@ -90,7 +107,9 @@ code { background: var(--surface-sunken); padding: 1px 4px; border-radius: var(-
 .sidenav a:hover { background: var(--surface-hover); }
 .sidenav a[aria-current='page'] { background: var(--signal-soft); color: var(--signal); font-weight: 600; }
 .sidenav a .count { margin-left: auto; }
-.sidenav-head { margin: var(--space-4) var(--space-3) var(--space-1); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-muted); }
+/* A section head: a hairline and space above it, its text a lighter label, so that the sections stand apart from the links. The first head has no line. */
+.sidenav-head { margin: var(--space-5) var(--space-1) var(--space-1); padding: var(--space-3) var(--space-2) 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-subtle); }
+.sidenav-head:first-child { margin-top: var(--space-1); padding-top: 0; border-top: 0; }
 .sidenav-sep { height: 1px; background: var(--line); margin: var(--space-3) var(--space-2); }
 
 .infobar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: var(--infobar-h); display: flex; align-items: center; justify-content: safe center; gap: var(--space-2); padding: 0 var(--space-4); background: var(--surface); border-top: 1px solid var(--line); color: var(--ink-muted); font-size: 13px; white-space: nowrap; overflow: hidden; }
@@ -107,11 +126,16 @@ body.has-infobar { padding-bottom: var(--infobar-h); }
   .main { padding: var(--space-4); }
   .appbar { position: static; flex-wrap: wrap; height: auto; padding: var(--space-2) var(--space-3); }
   .appbar .search { order: 9; flex-basis: 100%; max-width: none; }
+  .appbar-meta:has(> .appbar-title) { max-width: 100%; }
 }
 /* Narrow windows: the bar stays 1 line. Without the app name and the author below 760px (also with wide fonts), with less space below 420px. */
 @media (max-width: 760px) { .infobar .opt { display: none; } .infobar > .opt:first-child + *::before { content: none; } }
 @media (max-width: 420px) { .infobar { padding: 0 var(--space-2); gap: 6px; } .infobar > * + *::before { margin-right: 6px; } }
 @media print { .appbar, .sidenav, .infobar, .demo-strip, .page-actions, .toolbar, td.actions { display: none !important; } .shell { display: block; } }
+/* Print is light: tokens.css gives the dark theme the light values in print. */
+@media print { :root[data-theme='dark'] { color-scheme: light; } }
+/* A sticky strip is a marking: it prints in the flow, with its color. */
+@media print { .demo-strip.sticky-top, .demo-strip.sticky-bottom { display: block !important; position: static; print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 
 /* ---------- Page header ---------- */
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-5); }
@@ -304,8 +328,9 @@ dialog::backdrop { background: var(--scrim); }
 .dialog-foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--line); background: var(--surface); }
 .dialog-static { position: static; display: flex; }
 
+/* --strip-bottom-h: the app sets it to the height of a .demo-strip.sticky-bottom, so that the strip does not cover the end of the drawer. */
 /* The drawer starts below the app bar: the app sets --drawer-top to the bottom edge of the bar (it moves when the page scrolls). Without it, the drawer starts at the top of the window. */
-.drawer { position: fixed; top: var(--drawer-top, 0); right: 0; bottom: 0; z-index: 10; width: min(var(--drawer-w), 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-overlay); overflow-y: auto; overflow-wrap: anywhere; }
+.drawer { position: fixed; top: var(--drawer-top, 0); right: 0; bottom: var(--strip-bottom-h, 0px); z-index: 10; width: min(var(--drawer-w), 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-overlay); overflow-y: auto; overflow-wrap: anywhere; }
 .drawer-head { position: sticky; top: 0; z-index: 1; background: var(--surface); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5) var(--space-3); border-bottom: 1px solid var(--line); }
 .drawer-title { display: flex; align-items: flex-start; gap: var(--space-3); }
 .drawer-title h2 { flex: 1; }
@@ -382,7 +407,7 @@ dialog::backdrop { background: var(--scrim); }
 
 /* ---------- Built-in guide ---------- */
 .doc { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 72ch); gap: var(--space-6); align-items: start; }
-.doc-toc { position: sticky; top: calc(var(--appbar-h) + 16px); font-size: 14px; }
+.doc-toc { position: sticky; top: calc(var(--appbar-top, 0px) + var(--appbar-h) + 16px); font-size: 14px; }
 .doc-toc h2 { font-size: 13px; line-height: 18px; color: var(--ink-muted); margin-bottom: var(--space-2); }
 .doc-toc ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
 .doc-toc a { display: block; padding: 4px var(--space-3); color: var(--ink-muted); text-decoration: none; margin-left: -1px; border-left: 2px solid transparent; }
