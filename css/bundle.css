@@ -320,7 +320,8 @@ a.card:hover { border-color: var(--line-strong); }
 .due.overdue { color: var(--danger); font-weight: 600; }
 
 /* ---------- Overlays ---------- */
-dialog.dialog { width: min(var(--dialog-w), 94vw); max-height: 88vh; padding: 0; border: 0; border-radius: var(--radius-md); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-overlay); display: flex; flex-direction: column; }
+/* A modal dialog keeps clear of the sticky strips (the marking): its backdrop may dim them, its box never covers them. It is centred in the space between --appbar-top and --strip-bottom-h, which the app sets (0 without strips). */
+dialog.dialog { inset-block: var(--appbar-top, 0px) var(--strip-bottom-h, 0px); width: min(var(--dialog-w), 94vw); max-height: calc(88vh - var(--appbar-top, 0px) - var(--strip-bottom-h, 0px)); padding: 0; border: 0; border-radius: var(--radius-md); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-overlay); display: flex; flex-direction: column; }
 dialog.dialog:not([open]) { display: none; }
 dialog.dialog.wide { width: min(var(--dialog-w-wide), 96vw); }
 dialog::backdrop { background: var(--scrim); }
