@@ -99,6 +99,8 @@ body.has-infobar:has(.demo-strip.sticky-bottom) .drawer { bottom: calc(var(--inf
 .appbar-end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
 
 .shell { display: grid; grid-template-columns: var(--sidenav-w) minmax(0, 1fr); min-height: calc(100vh - var(--appbar-top, 0px) - var(--appbar-h) - var(--infobar-h) - var(--strip-bottom-h, 0px)); }
+/* A page without an info bar keeps no room for it: the shell reaches the bottom strip, or the window's edge. */
+body:not(:has(.infobar)) .shell { min-height: calc(100vh - var(--appbar-top, 0px) - var(--appbar-h) - var(--strip-bottom-h, 0px)); }
 .main { min-width: 0; padding: var(--space-5) var(--space-5) var(--space-7); }
 .main-inner { max-width: var(--content-max); }
 
@@ -408,7 +410,9 @@ dialog::backdrop { background: var(--scrim); }
 .empty.compact { padding: var(--space-5) var(--space-3); }
 
 /* ---------- Start screens ---------- */
-.gate { min-height: calc(100vh - var(--infobar-h)); display: grid; place-items: center; padding: var(--space-5); background: var(--canvas); }
+.gate { min-height: calc(100vh - var(--appbar-top, 0px) - var(--strip-bottom-h, 0px) - var(--infobar-h)); display: grid; place-items: center; padding: var(--space-5); background: var(--canvas); }
+/* The start screen fills the room between the strips; without an info bar it keeps no room for one. */
+body:not(:has(.infobar)) .gate { min-height: calc(100vh - var(--appbar-top, 0px) - var(--strip-bottom-h, 0px)); }
 .gate-box { width: min(560px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
 .gate-top { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-6); background: var(--chrome); color: var(--chrome-ink); border-bottom: 3px solid var(--signal-bright); font-weight: 600; font-size: 16px; }
 .gate-top .spacer + * { font-weight: 400; }
