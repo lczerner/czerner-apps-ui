@@ -7,9 +7,9 @@ The source of the design is the design system artifact "Czerner Apps" (README, c
 | Export | File | Content |
 |---|---|---|
 | `czerner-apps-ui/tokens.css` | `css/tokens.css` | CSS custom properties: colors (light and dark theme), spacing, radius, sizes, shadow, font stacks. Generated from `tokens/tokens.json` |
-| `czerner-apps-ui/bundle.css` | `css/bundle.css` | The stylesheet of all components. It reads only tokens, and `--drawer-top`, which the app sets (the Drawer guideline of the design system) |
+| `czerner-apps-ui/bundle.css` | `css/bundle.css` | The stylesheet of all components. It reads only tokens, and 2 variables that the app sets: `--drawer-top` (the Drawer guideline of the design system) and `--appbar-top`, the height of a `.demo-strip.sticky-top` above the app bar. Without them, the drawer and the app bar start at the top of the window |
 | `czerner-apps-ui/fonts.css` | `css/fonts.css` | `@font-face` rules of the vendored fonts in `fonts/` |
-| `czerner-apps-ui/icons` | `src/icons.ts` | The 31 line icons as data (`ICONS`, `IconName`, `IconShape`) |
+| `czerner-apps-ui/icons` | `src/icons.ts` | The 39 line icons as data (`ICONS`, `IconName`, `IconShape`) |
 | `czerner-apps-ui/third-party.json` | `third-party.json` | The third-party works in this package (the fonts) for the notices and the SBOM of an app |
 
 The package has no runtime dependencies and no build step. It exports the source files directly.
@@ -26,7 +26,7 @@ The package has no runtime dependencies and no build step. It exports the source
    ```
 
    The build (Vite with `vite-plugin-singlefile` and a high `assetsInlineLimit`) inlines the font files as `data:` URLs. The CSP of the app must permit `font-src data:`.
-3. Set the app color and the theme on the root element: `<html data-signal="blue" data-theme="light">`. The signal colors are `blue`, `teal`, `plum` and `slate`. Without `data-signal`, the app gets blue.
+3. Set the app color and the theme on the root element: `<html data-signal="blue" data-theme="light">`. The signal colors are `blue`, `teal`, `plum`, `slate`, `ocean` and `moss`. Without `data-signal`, the app gets blue.
 4. Draw icons from `ICONS` as `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">` with 1 element for each shape. An icon-only button needs `aria-label`.
 5. Add the entries of `third-party.json` to the third-party notices and to the runtime SBOM of the app. The font licenses (SIL Open Font License 1.1) require the notice.
 
