@@ -64,18 +64,21 @@ code { background: var(--surface-sunken); padding: 1px 4px; border-radius: var(-
 /* ---------- Shell ---------- */
 .demo-strip { background: var(--demo); color: var(--demo-ink); font-weight: 600; font-size: 13px; line-height: 18px; text-align: center; padding: 5px 16px; }
 /* A strip that stays in view, also below 900px, and prints (a plain .demo-strip does not print). .sticky-top is above the app bar
-   (z-index 12): the app sets --appbar-top on <html> to the height of the strip, so that the bar sticks below it. The text wraps, it is never cut. */
+   (z-index 12): the app sets --appbar-top on <html> to the height of the strip, so that the bar sticks below it,
+   and --strip-bottom-h to the height of a .sticky-bottom strip. The text wraps, it is never cut. */
 .demo-strip.sticky-top, .demo-strip.sticky-bottom { position: sticky; z-index: 12; overflow-wrap: anywhere; }
 .demo-strip.sticky-top { top: 0; }
 .demo-strip.sticky-bottom { bottom: 0; }
 body.has-infobar .demo-strip.sticky-bottom { bottom: var(--infobar-h); }
+body.has-infobar:has(.demo-strip.sticky-bottom) .drawer { bottom: calc(var(--infobar-h) + var(--strip-bottom-h, 0px)); }
 /* z-index 11: above the drawer (10), so that a popover of the bar (the notification list) is not behind an open drawer.
    --appbar-top: the app sets it to the height of a .demo-strip.sticky-top. Without it, the bar sticks at the top of the window. */
 .appbar { position: sticky; top: var(--appbar-top, 0px); z-index: 11; display: flex; align-items: center; gap: var(--space-3); height: var(--appbar-h); padding: 0 var(--space-4); background: var(--chrome); color: var(--chrome-ink); border-bottom: 3px solid var(--signal-bright); }
 .appbar-brand { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--chrome-ink); text-decoration: none; font-weight: 600; font-size: 16px; white-space: nowrap; }
 .appbar-brand .mark { font-size: 18px; }
-.appbar-meta { display: flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--chrome-muted); font-size: 13px; white-space: nowrap; }
-.appbar-meta > * { flex: none; }
+.appbar-meta { color: var(--chrome-muted); font-size: 13px; white-space: nowrap; }
+.appbar-meta:has(> .appbar-title) { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.appbar-meta:has(> .appbar-title) > * { flex: none; }
 /* A long title in the meta gets an ellipsis. The small items after it keep their width. */
 .appbar-meta > .appbar-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .appbar .search { flex: 1; max-width: 480px; }
@@ -95,7 +98,7 @@ body.has-infobar .demo-strip.sticky-bottom { bottom: var(--infobar-h); }
 .appbar .popover :focus-visible { outline-color: var(--signal); }
 .appbar-end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
 
-.shell { display: grid; grid-template-columns: var(--sidenav-w) minmax(0, 1fr); min-height: calc(100vh - var(--appbar-h) - var(--infobar-h)); }
+.shell { display: grid; grid-template-columns: var(--sidenav-w) minmax(0, 1fr); min-height: calc(100vh - var(--appbar-top, 0px) - var(--appbar-h) - var(--infobar-h) - var(--strip-bottom-h, 0px)); }
 .main { min-width: 0; padding: var(--space-5) var(--space-5) var(--space-7); }
 .main-inner { max-width: var(--content-max); }
 
@@ -121,7 +124,7 @@ body.has-infobar { padding-bottom: var(--infobar-h); }
   .main { padding: var(--space-4); }
   .appbar { position: static; flex-wrap: wrap; height: auto; padding: var(--space-2) var(--space-3); }
   .appbar .search { order: 9; flex-basis: 100%; max-width: none; }
-  .appbar-meta { max-width: 100%; }
+  .appbar-meta:has(> .appbar-title) { max-width: 100%; }
 }
 /* Narrow windows: the bar stays 1 line. Without the app name and the author below 760px (also with wide fonts), with less space below 420px. */
 @media (max-width: 760px) { .infobar .opt { display: none; } .infobar > .opt:first-child + *::before { content: none; } }
@@ -323,8 +326,9 @@ dialog::backdrop { background: var(--scrim); }
 .dialog-foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--line); background: var(--surface); }
 .dialog-static { position: static; display: flex; }
 
+/* --strip-bottom-h: the app sets it to the height of a .demo-strip.sticky-bottom, so that the strip does not cover the end of the drawer. */
 /* The drawer starts below the app bar: the app sets --drawer-top to the bottom edge of the bar (it moves when the page scrolls). Without it, the drawer starts at the top of the window. */
-.drawer { position: fixed; top: var(--drawer-top, 0); right: 0; bottom: 0; z-index: 10; width: min(var(--drawer-w), 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-overlay); overflow-y: auto; overflow-wrap: anywhere; }
+.drawer { position: fixed; top: var(--drawer-top, 0); right: 0; bottom: var(--strip-bottom-h, 0px); z-index: 10; width: min(var(--drawer-w), 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-overlay); overflow-y: auto; overflow-wrap: anywhere; }
 .drawer-head { position: sticky; top: 0; z-index: 1; background: var(--surface); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5) var(--space-3); border-bottom: 1px solid var(--line); }
 .drawer-title { display: flex; align-items: flex-start; gap: var(--space-3); }
 .drawer-title h2 { flex: 1; }
@@ -401,7 +405,7 @@ dialog::backdrop { background: var(--scrim); }
 
 /* ---------- Built-in guide ---------- */
 .doc { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 72ch); gap: var(--space-6); align-items: start; }
-.doc-toc { position: sticky; top: calc(var(--appbar-h) + 16px); font-size: 14px; }
+.doc-toc { position: sticky; top: calc(var(--appbar-top, 0px) + var(--appbar-h) + 16px); font-size: 14px; }
 .doc-toc h2 { font-size: 13px; line-height: 18px; color: var(--ink-muted); margin-bottom: var(--space-2); }
 .doc-toc ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
 .doc-toc a { display: block; padding: 4px var(--space-3); color: var(--ink-muted); text-decoration: none; margin-left: -1px; border-left: 2px solid transparent; }
