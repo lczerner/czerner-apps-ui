@@ -474,6 +474,8 @@ details.disclosure > .disclosure-body { padding: 0 var(--space-4) var(--space-4)
 .more { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-3) 0; color: var(--ink-muted); font-size: 13px; }
 .loading { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-6) var(--space-4); color: var(--ink-muted); }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--signal); animation: spin 800ms linear infinite; }
+/* In a button the spinner takes the button's text color, so that its arc shows on a signal or danger ground too. */
+.btn .spinner { border-color: color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- Inline title edit ---------- */
