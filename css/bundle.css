@@ -323,6 +323,8 @@ a.card:hover { border-color: var(--line-strong); }
 /* A modal dialog keeps clear of the sticky strips (the marking): its backdrop may dim them, its box never covers them. It is centred in the space between --appbar-top and --strip-bottom-h, which the app sets (0 without strips). */
 dialog.dialog { inset-block: var(--appbar-top, 0px) var(--strip-bottom-h, 0px); width: min(var(--dialog-w), 94vw); max-height: calc(88vh - var(--appbar-top, 0px) - var(--strip-bottom-h, 0px)); padding: 0; border: 0; border-radius: var(--radius-md); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-overlay); display: flex; flex-direction: column; }
 dialog.dialog:not([open]) { display: none; }
+/* With the info bar, a bottom strip sits above it: the dialog keeps clear of both. */
+body.has-infobar:has(.demo-strip.sticky-bottom) dialog.dialog { inset-block-end: calc(var(--infobar-h) + var(--strip-bottom-h, 0px)); max-height: calc(88vh - var(--appbar-top, 0px) - var(--strip-bottom-h, 0px) - var(--infobar-h)); }
 dialog.dialog.wide { width: min(var(--dialog-w-wide), 96vw); }
 dialog::backdrop { background: var(--scrim); }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); }
