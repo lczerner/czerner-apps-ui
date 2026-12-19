@@ -172,6 +172,8 @@ body.has-infobar { padding-bottom: var(--infobar-h); }
 .segmented button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 3px; background: transparent; color: var(--ink-muted); font: 500 14px/1 var(--font-sans); cursor: pointer; }
 .segmented button:hover { color: var(--ink); background: var(--surface-hover); }
 .segmented button[aria-pressed='true'], .segmented button[aria-selected='true'] { background: var(--signal-soft); color: var(--signal); font-weight: 600; }
+/* A radio group drawn as segments (role=radiogroup): its checked button as a pressed one. */
+.segmented button[aria-checked='true'] { background: var(--signal-soft); color: var(--signal); font-weight: 600; }
 
 /* ---------- Forms ---------- */
 input[type='text'], input[type='search'], input[type='date'], input[type='time'], input[type='number'], input[type='url'], input[type='password'], select, textarea, .input {
@@ -229,6 +231,9 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; margin:
 .tag-1 { --tag: var(--signal-blue); } .tag-2 { --tag: var(--signal-teal); } .tag-3 { --tag: var(--signal-plum); } .tag-4 { --tag: var(--signal-slate); }
 .tag-5 { --tag: var(--success-bar); } .tag-6 { --tag: var(--warning-bar); } .tag-7 { --tag: var(--planned-bar); } .tag-8 { --tag: var(--danger-bar); }
 .avatar { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-sunken); color: var(--ink); font: 600 12px/1 var(--font-sans); border: 2px solid var(--surface); }
+/* An avatar keeps its size in a flex row, with a picture or none; its picture fills its circle. */
+.avatar { flex: none; }
+img.avatar { object-fit: cover; }
 .avatars { display: inline-flex; }
 .avatars .avatar + .avatar { margin-left: -6px; }
 .person { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; max-width: 100%; overflow-wrap: anywhere; padding: 0 4px 0 2px; border: 1px solid var(--line); border-radius: var(--radius-full); background: var(--surface); }
@@ -236,6 +241,13 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; margin:
 /* ---------- Cards and panels ---------- */
 .panel, .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); min-width: 0; }
 .panel > h2, .panel > h3, .card > h3 { margin-bottom: var(--space-3); }
+/* PanelHead: the head of a panel: its title (h2) with an optional short subtitle, its tools at the end, a hairline under
+   it across the panel. Where the panel is narrow, the tools go under the title. A long title breaks. */
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-4); flex-wrap: wrap; margin: 0 calc(-1 * var(--space-4)) var(--space-4); padding: 0 var(--space-4) var(--space-3); border-bottom: 1px solid var(--line); }
+.panel-title { min-width: 0; }
+.panel-title h2 { overflow-wrap: anywhere; }
+.panel-sub { margin: 2px 0 0; color: var(--ink-muted); font-size: 13px; line-height: 18px; }
+.panel-tools { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
 a.card { display: block; color: inherit; text-decoration: none; }
 a.card:hover { border-color: var(--line-strong); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-4); }
@@ -279,6 +291,9 @@ a.card:hover { border-color: var(--line-strong); }
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { text-align: left; vertical-align: top; padding: 10px var(--space-3); border-bottom: 1px solid var(--line); }
 .table th { background: var(--surface-sunken); color: var(--ink-muted); font: 600 13px/18px var(--font-sans); white-space: nowrap; }
+/* In a cell, a word breaks only where it alone does not fit (break-word), never to make the cell narrower (anywhere):
+   a cell's min-content is its longest word, so the table's box scrolls before a name breaks in its middle. */
+.table :is(td, th), .table :is(td, th) * { overflow-wrap: break-word; }
 .table th button { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
 /* Sortable head: .sort in the button shows 2 small triangles. Both are light. The th with aria-sort makes the triangle of its direction dark. */
 .table th button:hover, .table th button:focus-visible { color: var(--ink); }
@@ -328,6 +343,9 @@ body.has-infobar:has(.demo-strip.sticky-bottom) dialog.dialog { inset-block-end:
 dialog.dialog.wide { width: min(var(--dialog-w-wide), 96vw); }
 dialog::backdrop { background: var(--scrim); }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); }
+/* A long title (a name with no space) breaks, so that the close button stays in the head. */
+.dialog-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.dialog-head .btn-icon { flex: none; }
 .dialog-body { padding: var(--space-5); overflow: auto; }
 .dialog-foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--line); background: var(--surface); }
 .dialog-static { position: static; display: flex; }
@@ -358,11 +376,14 @@ dialog::backdrop { background: var(--scrim); }
 .toasts { position: fixed; bottom: calc(var(--infobar-h) + 16px); right: 16px; z-index: 30; display: flex; flex-direction: column; gap: var(--space-2); }
 .toast { display: flex; align-items: flex-start; gap: var(--space-2); max-width: 420px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--chrome); color: var(--chrome-ink); box-shadow: var(--shadow-overlay); }
 .toast .icon { margin-top: 3px; }
+/* A long text without a break point breaks, so that the buttons stay in the toast. */
+.toast > span { min-width: 0; overflow-wrap: anywhere; }
 .toast-success .icon { color: var(--success-bar); }
 .toast-danger { background: var(--danger); color: var(--danger-ink); }
 .toast { border: 1px solid var(--chrome-line); }
 .toast-danger { border-color: var(--danger); }
 .toast .btn { min-height: var(--control-h-sm); padding: 0 10px; font-size: 13px; margin-left: auto; background: transparent; color: inherit; border-color: currentColor; }
+.toast .btn, .toast .btn-icon { flex: none; }
 .toast .btn:hover:not(:disabled) { background: transparent; border-color: currentColor; text-decoration: underline; }
 .toast .btn-icon { width: var(--control-h-sm); padding: 0; border-color: transparent; }
 .toast .btn + .btn { margin-left: 4px; }
@@ -478,6 +499,8 @@ details.disclosure > .disclosure-body { padding: 0 var(--space-4) var(--space-4)
 .more { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-3) 0; color: var(--ink-muted); font-size: 13px; }
 .loading { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-6) var(--space-4); color: var(--ink-muted); }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--signal); animation: spin 800ms linear infinite; }
+/* The spinner inline, beside a word or in a button: a box of its own outside a flex row too. */
+.spinner { display: inline-block; flex: none; vertical-align: middle; }
 /* In a button the spinner takes the button's text color, so that its arc shows on a signal or danger ground too. */
 .btn .spinner { border-color: color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; }
 @keyframes spin { to { transform: rotate(360deg); } }
