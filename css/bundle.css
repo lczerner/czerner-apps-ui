@@ -107,7 +107,9 @@ body.has-infobar:has(.demo-strip.sticky-bottom) .drawer { bottom: calc(var(--inf
 .sidenav a:hover { background: var(--surface-hover); }
 .sidenav a[aria-current='page'] { background: var(--signal-soft); color: var(--signal); font-weight: 600; }
 .sidenav a .count { margin-left: auto; }
-.sidenav-head { margin: var(--space-4) var(--space-3) var(--space-1); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-muted); }
+/* A section head: a hairline and space above it, its text a lighter label, so that the sections stand apart from the links. The first head has no line. */
+.sidenav-head { margin: var(--space-5) var(--space-1) var(--space-1); padding: var(--space-3) var(--space-2) 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-subtle); }
+.sidenav-head:first-child { margin-top: var(--space-1); padding-top: 0; border-top: 0; }
 .sidenav-sep { height: 1px; background: var(--line); margin: var(--space-3) var(--space-2); }
 
 .infobar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: var(--infobar-h); display: flex; align-items: center; justify-content: safe center; gap: var(--space-2); padding: 0 var(--space-4); background: var(--surface); border-top: 1px solid var(--line); color: var(--ink-muted); font-size: 13px; white-space: nowrap; overflow: hidden; }
