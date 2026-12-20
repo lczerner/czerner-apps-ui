@@ -396,6 +396,8 @@ dialog::backdrop { background: var(--scrim); }
 /* ---------- Notices ---------- */
 .notice { display: flex; gap: var(--space-3); align-items: flex-start; padding: 12px var(--space-4); border-radius: var(--radius-md); background: var(--signal-soft); color: var(--ink); margin-bottom: var(--space-4); }
 .notice > .icon { margin-top: 3px; color: var(--signal); }
+/* A notice's text takes the rest of the row and breaks a long word (a link in a refusal) only where it alone does not fit. */
+.notice > :not(.icon, .btn) { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .notice-title { font-weight: 600; }
 .notice-warning { background: var(--warning-soft); } .notice-warning > .icon { color: var(--warning); }
 .notice-danger { background: var(--danger-soft); } .notice-danger > .icon { color: var(--danger); }
