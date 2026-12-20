@@ -3,25 +3,36 @@
 /* Czerner Apps - the shared stylesheet of the app family.
    Load it after tokens.css. It reads only tokens (var(--name)); it declares no raw colors
    except inside the signal switch below.
-   App identity: set data-signal="blue|teal|plum|slate" on <html>. Theme: data-theme="light|dark". */
+   App identity: set data-signal="blue|teal|plum|slate|ocean|moss" on <html>. Theme: data-theme="light|dark". */
 
 /* ---------- App identity: the signal switch ---------- */
 :root[data-signal='blue'] { --signal: var(--signal-blue); --signal-bright: var(--signal-blue-bright); --signal-hover: var(--signal-blue-hover); --signal-soft: var(--signal-blue-soft); }
 :root[data-signal='teal'] { --signal: var(--signal-teal); --signal-bright: var(--signal-teal-bright); --signal-hover: var(--signal-teal-hover); --signal-soft: var(--signal-teal-soft); }
 :root[data-signal='plum'] { --signal: var(--signal-plum); --signal-bright: var(--signal-plum-bright); --signal-hover: var(--signal-plum-hover); --signal-soft: var(--signal-plum-soft); }
 :root[data-signal='slate'] { --signal: var(--signal-slate); --signal-bright: var(--signal-slate-bright); --signal-hover: var(--signal-slate-hover); --signal-soft: var(--signal-slate-soft); }
+:root[data-signal='ocean'] { --signal: var(--signal-ocean); --signal-bright: var(--signal-ocean-bright); --signal-hover: var(--signal-ocean-hover); --signal-soft: var(--signal-ocean-soft); }
+:root[data-signal='moss'] { --signal: var(--signal-moss); --signal-bright: var(--signal-moss-bright); --signal-hover: var(--signal-moss-hover); --signal-soft: var(--signal-moss-soft); }
 /* Set data-signal and data-theme only on <html>. Without data-signal the app gets Blue.
    A part of a page can show another app (previews, the family overview). */
 .sig-blue { --signal: var(--signal-blue); --signal-bright: var(--signal-blue-bright); --signal-hover: var(--signal-blue-hover); --signal-soft: var(--signal-blue-soft); }
 .sig-teal { --signal: var(--signal-teal); --signal-bright: var(--signal-teal-bright); --signal-hover: var(--signal-teal-hover); --signal-soft: var(--signal-teal-soft); }
 .sig-plum { --signal: var(--signal-plum); --signal-bright: var(--signal-plum-bright); --signal-hover: var(--signal-plum-hover); --signal-soft: var(--signal-plum-soft); }
 .sig-slate { --signal: var(--signal-slate); --signal-bright: var(--signal-slate-bright); --signal-hover: var(--signal-slate-hover); --signal-soft: var(--signal-slate-soft); }
+.sig-ocean { --signal: var(--signal-ocean); --signal-bright: var(--signal-ocean-bright); --signal-hover: var(--signal-ocean-hover); --signal-soft: var(--signal-ocean-soft); }
+.sig-moss { --signal: var(--signal-moss); --signal-bright: var(--signal-moss-bright); --signal-hover: var(--signal-moss-hover); --signal-soft: var(--signal-moss-soft); }
 
 /* ---------- Base ---------- */
 :root { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; background: var(--canvas); color: var(--ink); font: 400 15px/22px var(--font-sans); -webkit-font-smoothing: antialiased; }
+/* A word longer than its line breaks, only where it alone does not fit (break-word): the min-content of a box stays its
+   longest word, so a table or a row never squeezes a name. A flex item does not get narrower than its min-content, so a
+   row of text (.list > li, .comment-head, .column-head, a summary, a picker's option, a step, .banner, .gate-top, .chip-wrap)
+   has overflow-wrap: anywhere: its text, also text that is not in an element of its own, gets narrower than its longest
+   word only where the row has no room. An item of such a row that keeps its width (an avatar, a count, a chip, a mark, a
+   step's number, a button, a picker's code) is flex: none or nowrap; an app's own short item there (a time, a code) is
+   marked so too. */
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 400 15px/22px var(--font-sans); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
 h1, h2, h3 { margin: 0; color: var(--ink); }
 h1 { font: 600 24px/32px var(--font-sans); letter-spacing: -0.01em; overflow-wrap: anywhere; }
 h2 { font: 600 18px/26px var(--font-sans); }
@@ -59,11 +70,24 @@ code { background: var(--surface-sunken); padding: 1px 4px; border-radius: var(-
 
 /* ---------- Shell ---------- */
 .demo-strip { background: var(--demo); color: var(--demo-ink); font-weight: 600; font-size: 13px; line-height: 18px; text-align: center; padding: 5px 16px; }
-/* z-index 11: above the drawer (10), so that a popover of the bar (the notification list) is not behind an open drawer. */
-.appbar { position: sticky; top: 0; z-index: 11; display: flex; align-items: center; gap: var(--space-3); height: var(--appbar-h); padding: 0 var(--space-4); background: var(--chrome); color: var(--chrome-ink); border-bottom: 3px solid var(--signal-bright); }
+/* A strip that stays in view, also below 900px, and prints (a plain .demo-strip does not print). .sticky-top is above the app bar
+   (z-index 12): the app sets --appbar-top on <html> to the height of the strip, so that the bar sticks below it,
+   and --strip-bottom-h to the height of a .sticky-bottom strip. The text wraps, it is never cut. */
+.demo-strip.sticky-top, .demo-strip.sticky-bottom { position: sticky; z-index: 12; overflow-wrap: anywhere; }
+.demo-strip.sticky-top { top: 0; }
+.demo-strip.sticky-bottom { bottom: 0; }
+body.has-infobar .demo-strip.sticky-bottom { bottom: var(--infobar-h); }
+body.has-infobar:has(.demo-strip.sticky-bottom) .drawer { bottom: calc(var(--infobar-h) + var(--strip-bottom-h, 0px)); }
+/* z-index 11: above the drawer (10), so that a popover of the bar (the notification list) is not behind an open drawer.
+   --appbar-top: the app sets it to the height of a .demo-strip.sticky-top. Without it, the bar sticks at the top of the window. */
+.appbar { position: sticky; top: var(--appbar-top, 0px); z-index: 11; display: flex; align-items: center; gap: var(--space-3); height: var(--appbar-h); padding: 0 var(--space-4); background: var(--chrome); color: var(--chrome-ink); border-bottom: 3px solid var(--signal-bright); }
 .appbar-brand { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--chrome-ink); text-decoration: none; font-weight: 600; font-size: 16px; white-space: nowrap; }
 .appbar-brand .mark { font-size: 18px; }
 .appbar-meta { color: var(--chrome-muted); font-size: 13px; white-space: nowrap; }
+.appbar-meta:has(> .appbar-title) { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.appbar-meta:has(> .appbar-title) > * { flex: none; }
+/* A long title in the meta gets an ellipsis. The small items after it keep their width. */
+.appbar-meta > .appbar-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .appbar .search { flex: 1; max-width: 480px; }
 .appbar input[type='search'], .appbar input[type='text'], .appbar select, .gate-top select { background: var(--chrome-raised); color: var(--chrome-ink); border-color: var(--chrome-line); }
 .appbar input::placeholder { color: var(--chrome-muted); }
@@ -81,7 +105,9 @@ code { background: var(--surface-sunken); padding: 1px 4px; border-radius: var(-
 .appbar .popover :focus-visible { outline-color: var(--signal); }
 .appbar-end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
 
-.shell { display: grid; grid-template-columns: var(--sidenav-w) minmax(0, 1fr); min-height: calc(100vh - var(--appbar-h) - var(--infobar-h)); }
+.shell { display: grid; grid-template-columns: var(--sidenav-w) minmax(0, 1fr); min-height: calc(100vh - var(--appbar-top, 0px) - var(--appbar-h) - var(--infobar-h) - var(--strip-bottom-h, 0px)); }
+/* A page without an info bar keeps no room for it: the shell reaches the bottom strip, or the window's edge. */
+body:not(:has(.infobar)) .shell { min-height: calc(100vh - var(--appbar-top, 0px) - var(--appbar-h) - var(--strip-bottom-h, 0px)); }
 .main { min-width: 0; padding: var(--space-5) var(--space-5) var(--space-7); }
 .main-inner { max-width: var(--content-max); }
 
@@ -90,7 +116,9 @@ code { background: var(--surface-sunken); padding: 1px 4px; border-radius: var(-
 .sidenav a:hover { background: var(--surface-hover); }
 .sidenav a[aria-current='page'] { background: var(--signal-soft); color: var(--signal); font-weight: 600; }
 .sidenav a .count { margin-left: auto; }
-.sidenav-head { margin: var(--space-4) var(--space-3) var(--space-1); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-muted); }
+/* A section head: a hairline and space above it, its text a lighter label, so that the sections stand apart from the links. The first head has no line. */
+.sidenav-head { margin: var(--space-5) var(--space-1) var(--space-1); padding: var(--space-3) var(--space-2) 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-subtle); }
+.sidenav-head:first-child { margin-top: var(--space-1); padding-top: 0; border-top: 0; }
 .sidenav-sep { height: 1px; background: var(--line); margin: var(--space-3) var(--space-2); }
 
 .infobar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: var(--infobar-h); display: flex; align-items: center; justify-content: safe center; gap: var(--space-2); padding: 0 var(--space-4); background: var(--surface); border-top: 1px solid var(--line); color: var(--ink-muted); font-size: 13px; white-space: nowrap; overflow: hidden; }
@@ -107,11 +135,16 @@ body.has-infobar { padding-bottom: var(--infobar-h); }
   .main { padding: var(--space-4); }
   .appbar { position: static; flex-wrap: wrap; height: auto; padding: var(--space-2) var(--space-3); }
   .appbar .search { order: 9; flex-basis: 100%; max-width: none; }
+  .appbar-meta:has(> .appbar-title) { max-width: 100%; }
 }
 /* Narrow windows: the bar stays 1 line. Without the app name and the author below 760px (also with wide fonts), with less space below 420px. */
 @media (max-width: 760px) { .infobar .opt { display: none; } .infobar > .opt:first-child + *::before { content: none; } }
 @media (max-width: 420px) { .infobar { padding: 0 var(--space-2); gap: 6px; } .infobar > * + *::before { margin-right: 6px; } }
 @media print { .appbar, .sidenav, .infobar, .demo-strip, .page-actions, .toolbar, td.actions { display: none !important; } .shell { display: block; } }
+/* Print is light: tokens.css gives the dark theme the light values in print. */
+@media print { :root[data-theme='dark'] { color-scheme: light; } }
+/* A sticky strip is a marking: it prints in the flow, with its color. */
+@media print { .demo-strip.sticky-top, .demo-strip.sticky-bottom { display: block !important; position: static; print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 
 /* ---------- Page header ---------- */
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-5); }
@@ -123,7 +156,7 @@ body.has-infobar { padding-bottom: var(--infobar-h); }
 .section > h2 { margin-bottom: var(--space-3); }
 
 /* ---------- Buttons ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--control-h); padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: 500 15px/20px var(--font-sans); text-align: center; cursor: pointer; text-decoration: none; transition: background-color 90ms linear, border-color 90ms linear, color 90ms linear; }
+.btn { display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; gap: 6px; min-height: var(--control-h); padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: 500 15px/20px var(--font-sans); text-align: center; cursor: pointer; text-decoration: none; transition: background-color 90ms linear, border-color 90ms linear, color 90ms linear; }
 .btn-sm, td.actions .btn, .toolbar .btn, .appbar .btn { white-space: nowrap; }
 .btn:hover:not(:disabled) { border-color: var(--line-control); background: var(--surface-hover); }
 .btn:disabled, .btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
@@ -148,9 +181,11 @@ body.has-infobar { padding-bottom: var(--infobar-h); }
 .segmented button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 3px; background: transparent; color: var(--ink-muted); font: 500 14px/1 var(--font-sans); cursor: pointer; }
 .segmented button:hover { color: var(--ink); background: var(--surface-hover); }
 .segmented button[aria-pressed='true'], .segmented button[aria-selected='true'] { background: var(--signal-soft); color: var(--signal); font-weight: 600; }
+/* A radio group drawn as segments (role=radiogroup): its checked button as a pressed one. */
+.segmented button[aria-checked='true'] { background: var(--signal-soft); color: var(--signal); font-weight: 600; }
 
 /* ---------- Forms ---------- */
-input[type='text'], input[type='search'], input[type='date'], input[type='time'], input[type='number'], input[type='url'], input[type='password'], select, textarea, .input {
+input[type='text'], input[type='search'], input[type='date'], input[type='time'], input[type='datetime-local'], input[type='number'], input[type='url'], input[type='password'], select, textarea, .input {
   font: 400 15px/20px var(--font-sans); min-height: var(--control-h); padding: 7px 10px; border: 1px solid var(--line-control); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); max-width: 100%; }
 textarea { width: 100%; min-height: 88px; resize: vertical; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--signal); outline-offset: -1px; border-color: var(--signal); }
@@ -196,8 +231,8 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; margin:
 .chip-danger { background: var(--danger-soft); color: var(--danger); }
 .chip-planned { background: var(--planned-soft); color: var(--planned); }
 .chip-info { background: var(--surface-sunken); color: var(--ink); }
-.chip-wrap { height: auto; min-height: 24px; padding-top: 3px; padding-bottom: 3px; white-space: normal; line-height: 18px; border-radius: 12px; }
-.count { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: var(--radius-full); background: var(--surface-sunken); color: var(--ink-muted); font: 600 12px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.chip-wrap { height: auto; min-height: 24px; padding-top: 3px; padding-bottom: 3px; white-space: normal; line-height: 18px; border-radius: 12px; overflow-wrap: anywhere; }
+.count { flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: var(--radius-full); background: var(--surface-sunken); color: var(--ink-muted); font: 600 12px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
 .count-signal { background: var(--signal); color: var(--signal-ink); }
 .count-danger { background: var(--danger); color: var(--danger-ink); }
 .tag { display: inline-block; vertical-align: middle; height: 22px; line-height: 20px; padding: 0 7px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); color: var(--ink-muted); font-family: var(--font-sans); font-size: 13px; font-weight: 500; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -205,6 +240,9 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; margin:
 .tag-1 { --tag: var(--signal-blue); } .tag-2 { --tag: var(--signal-teal); } .tag-3 { --tag: var(--signal-plum); } .tag-4 { --tag: var(--signal-slate); }
 .tag-5 { --tag: var(--success-bar); } .tag-6 { --tag: var(--warning-bar); } .tag-7 { --tag: var(--planned-bar); } .tag-8 { --tag: var(--danger-bar); }
 .avatar { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-sunken); color: var(--ink); font: 600 12px/1 var(--font-sans); border: 2px solid var(--surface); }
+/* An avatar keeps its size in a flex row, with a picture or none; its picture fills its circle. */
+.avatar { flex: none; }
+img.avatar { object-fit: cover; }
 .avatars { display: inline-flex; }
 .avatars .avatar + .avatar { margin-left: -6px; }
 .person { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; max-width: 100%; overflow-wrap: anywhere; padding: 0 4px 0 2px; border: 1px solid var(--line); border-radius: var(--radius-full); background: var(--surface); }
@@ -212,17 +250,25 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; margin:
 /* ---------- Cards and panels ---------- */
 .panel, .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); min-width: 0; }
 .panel > h2, .panel > h3, .card > h3 { margin-bottom: var(--space-3); }
+/* PanelHead: the head of a panel: its title (h2) with an optional short subtitle, its tools at the end, a hairline under
+   it across the panel. Where the panel is narrow, the tools go under the title. A long title or subtitle breaks. */
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-4); flex-wrap: wrap; margin: 0 calc(-1 * var(--space-4)) var(--space-4); padding: 0 var(--space-4) var(--space-3); border-bottom: 1px solid var(--line); }
+.panel-title { min-width: 0; }
+.panel-title h2 { overflow-wrap: anywhere; }
+.panel-sub { margin: 2px 0 0; color: var(--ink-muted); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
+.panel-tools { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
 a.card { display: block; color: inherit; text-decoration: none; }
 a.card:hover { border-color: var(--line-strong); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-4); }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 @media (max-width: 1100px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
 .kpi { display: flex; align-items: baseline; gap: var(--space-2); margin: var(--space-2) 0; }
-.kpi-value { font: 600 32px/36px var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-.kpi-label { color: var(--ink-muted); font-size: 13px; }
-.kv { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 6px var(--space-4); margin: 0; }
+.kpi-value { flex: none; font: 600 32px/36px var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.kpi-label { color: var(--ink-muted); font-size: 13px; min-width: 0; }
+/* The key's column is as wide as its longest key, but at most half the list, so that a long key leaves room for its value. */
+.kv { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); gap: 6px var(--space-4); margin: 0; }
 .kv dt { color: var(--ink-muted); overflow-wrap: anywhere; }
-.kv dd { margin: 0; }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
 
 /* ---------- Bars ---------- */
 .bar { display: flex; height: 8px; border-radius: var(--radius-full); overflow: hidden; background: var(--surface-sunken); min-width: 80px; }
@@ -250,10 +296,14 @@ a.card:hover { border-color: var(--line-strong); }
 @media (max-width: 700px) { .rank { grid-template-columns: 24px minmax(0, 1fr) max-content; } .rank .bar { display: none; } }
 
 /* ---------- Tables ---------- */
-.table-box { max-width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
+/* position: relative makes the box the containing block of an .sr-only text in a cell: without it, a hidden text past the box's scrolled edge widens the page. */
+.table-box { position: relative; max-width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { text-align: left; vertical-align: top; padding: 10px var(--space-3); border-bottom: 1px solid var(--line); }
 .table th { background: var(--surface-sunken); color: var(--ink-muted); font: 600 13px/18px var(--font-sans); white-space: nowrap; }
+/* In a cell, a word breaks only where it alone does not fit (break-word), never to make the cell narrower (anywhere):
+   a cell's min-content is its longest word, so the table's box scrolls before a name breaks in its middle. */
+.table :is(td, th), .table :is(td, th) * { overflow-wrap: break-word; }
 .table th button { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
 /* Sortable head: .sort in the button shows 2 small triangles. Both are light. The th with aria-sort makes the triangle of its direction dark. */
 .table th button:hover, .table th button:focus-visible { color: var(--ink); }
@@ -281,7 +331,7 @@ a.card:hover { border-color: var(--line-strong); }
 /* ---------- Board ---------- */
 .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: var(--space-3); overflow-x: auto; padding-bottom: var(--space-2); }
 .column { background: var(--surface-sunken); border-radius: var(--radius-md); padding: var(--space-2); min-width: 0; }
-.column-head { display: flex; align-items: center; gap: var(--space-2); padding: 6px var(--space-1) 10px; }
+.column-head { display: flex; align-items: center; gap: var(--space-2); padding: 6px var(--space-1) 10px; overflow-wrap: anywhere; }
 .column-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .task { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .task:hover { border-color: var(--line-strong); }
@@ -295,27 +345,36 @@ a.card:hover { border-color: var(--line-strong); }
 .due.overdue { color: var(--danger); font-weight: 600; }
 
 /* ---------- Overlays ---------- */
-dialog.dialog { width: min(var(--dialog-w), 94vw); max-height: 88vh; padding: 0; border: 0; border-radius: var(--radius-md); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-overlay); display: flex; flex-direction: column; }
+/* A modal dialog keeps clear of the sticky strips (the marking): its backdrop may dim them, its box never covers them. It is centred in the space between --appbar-top and --strip-bottom-h, which the app sets (0 without strips). */
+dialog.dialog { inset-block: var(--appbar-top, 0px) var(--strip-bottom-h, 0px); width: min(var(--dialog-w), 94vw); max-height: calc(88vh - var(--appbar-top, 0px) - var(--strip-bottom-h, 0px)); padding: 0; border: 0; border-radius: var(--radius-md); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-overlay); display: flex; flex-direction: column; }
 dialog.dialog:not([open]) { display: none; }
+/* With the info bar, a bottom strip sits above it: the dialog keeps clear of both. */
+body.has-infobar:has(.demo-strip.sticky-bottom) dialog.dialog { inset-block-end: calc(var(--infobar-h) + var(--strip-bottom-h, 0px)); max-height: calc(88vh - var(--appbar-top, 0px) - var(--strip-bottom-h, 0px) - var(--infobar-h)); }
 dialog.dialog.wide { width: min(var(--dialog-w-wide), 96vw); }
 dialog::backdrop { background: var(--scrim); }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); }
+/* A long title (a name with no space) breaks, so that the close button stays in the head. */
+.dialog-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.dialog-head .btn-icon { flex: none; }
 .dialog-body { padding: var(--space-5); overflow: auto; }
 .dialog-foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--line); background: var(--surface); }
 .dialog-static { position: static; display: flex; }
 
+/* --strip-bottom-h: the app sets it to the height of a .demo-strip.sticky-bottom, so that the strip does not cover the end of the drawer. */
 /* The drawer starts below the app bar: the app sets --drawer-top to the bottom edge of the bar (it moves when the page scrolls). Without it, the drawer starts at the top of the window. */
-.drawer { position: fixed; top: var(--drawer-top, 0); right: 0; bottom: 0; z-index: 10; width: min(var(--drawer-w), 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-overlay); overflow-y: auto; overflow-wrap: anywhere; }
+.drawer { position: fixed; top: var(--drawer-top, 0); right: 0; bottom: var(--strip-bottom-h, 0px); z-index: 10; width: min(var(--drawer-w), 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-overlay); overflow-y: auto; overflow-wrap: anywhere; }
 .drawer-head { position: sticky; top: 0; z-index: 1; background: var(--surface); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5) var(--space-3); border-bottom: 1px solid var(--line); }
 .drawer-title { display: flex; align-items: flex-start; gap: var(--space-3); }
 .drawer-title h2 { flex: 1; }
 .drawer-sec { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); }
 .drawer-sec h3 { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
-.drawer-static { position: relative; box-shadow: none; z-index: 0; }
+.drawer-static { position: relative; box-shadow: none; z-index: 0; max-width: 100%; }
 
 .popover { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(400px, calc(100vw - 32px)); max-height: min(70vh, 540px); overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-overlay); padding: var(--space-2); }
 .popover-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-1) var(--space-2) var(--space-2); }
 .notif { display: flex; gap: var(--space-3); padding: 10px var(--space-2); border-radius: var(--radius-sm); color: inherit; text-decoration: none; }
+/* A notice's text takes the rest of the row and breaks a long word (a link in a post's title) only where it alone does not fit. */
+.notif > :not(.icon) { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .notif:hover { background: var(--surface-hover); }
 .notif.unread { background: var(--signal-soft); }
 .notif.unread:hover { background: color-mix(in srgb, var(--signal-soft) 85%, var(--signal)); }
@@ -329,11 +388,14 @@ dialog::backdrop { background: var(--scrim); }
 .toasts { position: fixed; bottom: calc(var(--infobar-h) + 16px); right: 16px; z-index: 30; display: flex; flex-direction: column; gap: var(--space-2); }
 .toast { display: flex; align-items: flex-start; gap: var(--space-2); max-width: 420px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--chrome); color: var(--chrome-ink); box-shadow: var(--shadow-overlay); }
 .toast .icon { margin-top: 3px; }
+/* A long text without a break point breaks, so that the buttons stay in the toast. */
+.toast > span { min-width: 0; overflow-wrap: anywhere; }
 .toast-success .icon { color: var(--success-bar); }
 .toast-danger { background: var(--danger); color: var(--danger-ink); }
 .toast { border: 1px solid var(--chrome-line); }
 .toast-danger { border-color: var(--danger); }
 .toast .btn { min-height: var(--control-h-sm); padding: 0 10px; font-size: 13px; margin-left: auto; background: transparent; color: inherit; border-color: currentColor; }
+.toast .btn, .toast .btn-icon { flex: none; }
 .toast .btn:hover:not(:disabled) { background: transparent; border-color: currentColor; text-decoration: underline; }
 .toast .btn-icon { width: var(--control-h-sm); padding: 0; border-color: transparent; }
 .toast .btn + .btn { margin-left: 4px; }
@@ -342,23 +404,30 @@ dialog::backdrop { background: var(--scrim); }
 /* ---------- Notices ---------- */
 .notice { display: flex; gap: var(--space-3); align-items: flex-start; padding: 12px var(--space-4); border-radius: var(--radius-md); background: var(--signal-soft); color: var(--ink); margin-bottom: var(--space-4); }
 .notice > .icon { margin-top: 3px; color: var(--signal); }
+/* A notice's text takes the rest of the row and breaks a long word (a link in a refusal) only where it alone does not fit. */
+.notice > :not(.icon, .btn) { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .notice-title { font-weight: 600; }
 .notice-warning { background: var(--warning-soft); } .notice-warning > .icon { color: var(--warning); }
 .notice-danger { background: var(--danger-soft); } .notice-danger > .icon { color: var(--danger); }
 .notice-success { background: var(--success-soft); } .notice-success > .icon { color: var(--success); }
 .notice .btn { margin-left: auto; }
-.banner { display: flex; justify-content: center; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: 8px var(--space-4); background: var(--warning-soft); color: var(--warning); font-weight: 600; border-bottom: 1px solid var(--line); }
+.banner { display: flex; justify-content: center; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: 8px var(--space-4); background: var(--warning-soft); color: var(--warning); font-weight: 600; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .banner-danger { background: var(--danger-soft); color: var(--danger); }
 
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-2); padding: var(--space-7) var(--space-4); color: var(--ink-muted); }
 .empty .icon { width: 28px; height: 28px; stroke-width: 1.5; color: var(--ink-subtle); }
 .empty-title { color: var(--ink); font-weight: 600; }
+/* An item that is not stretched is at least as wide as its longest word: at most as wide as its box, so that a longer word breaks. */
+.empty > * { max-width: 100%; }
 .empty.compact { padding: var(--space-5) var(--space-3); }
 
 /* ---------- Start screens ---------- */
-.gate { min-height: calc(100vh - var(--infobar-h)); display: grid; place-items: center; padding: var(--space-5); background: var(--canvas); }
+.gate { min-height: calc(100vh - var(--appbar-top, 0px) - var(--strip-bottom-h, 0px) - var(--infobar-h)); display: grid; place-items: center; padding: var(--space-5); background: var(--canvas); }
+/* The start screen fills the room between the strips; without an info bar it keeps no room for one. */
+body:not(:has(.infobar)) .gate { min-height: calc(100vh - var(--appbar-top, 0px) - var(--strip-bottom-h, 0px)); }
 .gate-box { width: min(560px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
-.gate-top { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-6); background: var(--chrome); color: var(--chrome-ink); border-bottom: 3px solid var(--signal-bright); font-weight: 600; font-size: 16px; }
+.gate-top { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-6); background: var(--chrome); color: var(--chrome-ink); border-bottom: 3px solid var(--signal-bright); font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+.gate-top .mark { flex: none; }
 .gate-top .spacer + * { font-weight: 400; }
 .gate-body { padding: var(--space-6); }
 .gate-body h1 { margin-bottom: var(--space-3); }
@@ -368,10 +437,12 @@ dialog::backdrop { background: var(--scrim); }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); margin-top: var(--space-4); }
 .choice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .choice p { flex: 1; color: var(--ink-muted); margin: 0; }
+/* As in .empty: an item that is not stretched is at most as wide as the choice. */
+.choice > * { max-width: 100%; }
 
 .steps { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); list-style: none; margin: 0 0 var(--space-5); padding: 0; color: var(--ink-muted); font-size: 13px; }
-.steps li { display: flex; align-items: center; gap: var(--space-2); }
-.steps .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-control); font-weight: 600; font-size: 13px; }
+.steps li { display: flex; align-items: center; gap: var(--space-2); overflow-wrap: anywhere; }
+.steps .n { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-control); font-weight: 600; font-size: 13px; }
 .steps .done { color: var(--ink); }
 .steps .done .n { background: var(--success-soft); border-color: var(--success); color: var(--success); }
 .steps .current { color: var(--ink); font-weight: 600; }
@@ -382,7 +453,7 @@ dialog::backdrop { background: var(--scrim); }
 
 /* ---------- Built-in guide ---------- */
 .doc { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 72ch); gap: var(--space-6); align-items: start; }
-.doc-toc { position: sticky; top: calc(var(--appbar-h) + 16px); font-size: 14px; }
+.doc-toc { position: sticky; top: calc(var(--appbar-top, 0px) + var(--appbar-h) + 16px); font-size: 14px; }
 .doc-toc h2 { font-size: 13px; line-height: 18px; color: var(--ink-muted); margin-bottom: var(--space-2); }
 .doc-toc ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
 .doc-toc a { display: block; padding: 4px var(--space-3); color: var(--ink-muted); text-decoration: none; margin-left: -1px; border-left: 2px solid transparent; }
@@ -402,12 +473,15 @@ dialog::backdrop { background: var(--scrim); }
 
 /* ---------- Comments, history, subtasks ---------- */
 .list { list-style: none; margin: 0; padding: 0; }
-.list > li { display: flex; align-items: center; gap: var(--space-2); padding: 6px 0; }
+.list > li { display: flex; align-items: center; gap: var(--space-2); padding: 6px 0; overflow-wrap: anywhere; }
+/* A button in a row of text keeps its label whole (the rows that break a long word anywhere, above). */
+:is(.list > li, .comment-head, .column-head, details.disclosure > summary, .picker-list [role='option'], .steps li, .banner, .gate-top, .chip-wrap) > .btn { flex: none; }
 .list.ruled > li { border-bottom: 1px solid var(--line); padding: 10px 0; }
 .list.ruled > li:last-child { border-bottom: 0; }
 .done-text { text-decoration: line-through; color: var(--ink-subtle); }
 .comment { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.comment-head { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--ink-muted); }
+/* A head that does not fit its line wraps its items (a name, a time), so that only a word longer than a whole line breaks. */
+.comment-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); font-size: 13px; color: var(--ink-muted); overflow-wrap: anywhere; }
 .comment-head strong { color: var(--ink); font-size: 15px; }
 .comment.return { background: var(--warning-soft); border: 0; border-radius: var(--radius-md); padding: 10px var(--space-3); }
 
@@ -417,7 +491,7 @@ dialog::backdrop { background: var(--scrim); }
 
 /* ---------- Disclosure ---------- */
 details.disclosure { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
-details.disclosure > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-4); cursor: pointer; font-weight: 600; list-style: none; border-radius: var(--radius-md); }
+details.disclosure > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-4); cursor: pointer; font-weight: 600; list-style: none; border-radius: var(--radius-md); overflow-wrap: anywhere; }
 details.disclosure > summary::-webkit-details-marker { display: none; }
 details.disclosure > summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 90ms linear; flex: none; }
 details.disclosure[open] > summary::before { transform: rotate(45deg); }
@@ -429,10 +503,10 @@ details.disclosure > .disclosure-body { padding: 0 var(--space-4) var(--space-4)
 .picker { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); padding: var(--space-2); }
 .picker input[type='search'] { width: 100%; }
 .picker-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; max-height: 280px; overflow: auto; }
-.picker-list [role='option'] { display: flex; align-items: baseline; gap: var(--space-2); min-height: 36px; padding: 7px var(--space-2); border-radius: var(--radius-sm); color: var(--ink); cursor: pointer; }
+.picker-list [role='option'] { display: flex; align-items: baseline; gap: var(--space-2); min-height: 36px; padding: 7px var(--space-2); border-radius: var(--radius-sm); color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
 .picker-list [role='option']:hover { background: var(--surface-hover); }
 .picker-list [aria-selected='true'] { background: var(--signal-soft); font-weight: 600; }
-.picker-list .code { margin-left: auto; color: var(--ink-muted); font: 400 13px/18px var(--font-mono); }
+.picker-list .code { flex: none; max-width: 50%; margin-left: auto; color: var(--ink-muted); font: 400 13px/18px var(--font-mono); }
 .picker-list .create { color: var(--signal); font-weight: 600; }
 
 /* ---------- Attachments ---------- */
@@ -449,6 +523,10 @@ details.disclosure > .disclosure-body { padding: 0 var(--space-4) var(--space-4)
 .more { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-3) 0; color: var(--ink-muted); font-size: 13px; }
 .loading { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-6) var(--space-4); color: var(--ink-muted); }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--signal); animation: spin 800ms linear infinite; }
+/* The spinner inline, beside a word or in a button: a box of its own outside a flex row too. */
+.spinner { display: inline-block; flex: none; vertical-align: middle; }
+/* In a button the spinner takes the button's text color, so that its arc shows on a signal or danger ground too. */
+.btn .spinner { border-color: color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- Inline title edit ---------- */

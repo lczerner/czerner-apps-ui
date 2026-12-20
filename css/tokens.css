@@ -29,10 +29,18 @@
   --signal-slate: #3f4e63;
   --signal-slate-hover: #2f3b4c;
   --signal-slate-soft: #e8ebf0;
+  --signal-ocean: #1f5f80;
+  --signal-ocean-hover: #174b66;
+  --signal-ocean-soft: #e5eff5;
+  --signal-moss: #4a6420;
+  --signal-moss-hover: #3a5018;
+  --signal-moss-soft: #eaefe4;
   --signal-blue-bright: #7aa7ff;
   --signal-teal-bright: #4cc4c2;
   --signal-plum-bright: #dc93df;
   --signal-slate-bright: #aebbd0;
+  --signal-ocean-bright: #7ec3e6;
+  --signal-moss-bright: #b3cf73;
   --signal: var(--signal-blue);
   --signal-bright: var(--signal-blue-bright);
   --signal-hover: var(--signal-blue-hover);
@@ -104,6 +112,12 @@
   --signal-slate: #aebbd0;
   --signal-slate-hover: #c6d0df;
   --signal-slate-soft: #283040;
+  --signal-ocean: #7ec3e6;
+  --signal-ocean-hover: #a1d5f1;
+  --signal-ocean-soft: #1a2e38;
+  --signal-moss: #b3cf73;
+  --signal-moss-hover: #cae19b;
+  --signal-moss-soft: #272f15;
   --signal-ink: #0f1115;
   --success: #6fd08f;
   --success-soft: #173022;
@@ -120,4 +134,55 @@
   --planned-bar: #8c72ee;
   --scrim: rgba(0, 0, 0, 0.6);
   --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+@media print {
+  :root[data-theme='dark'] {
+    --canvas: #f4f4f5;
+    --surface: #ffffff;
+    --surface-sunken: #ebebed;
+    --surface-hover: #f7f7f8;
+    --chrome: #1b1c1d;
+    --chrome-raised: #2a2b2d;
+    --chrome-line: #45474c;
+    --ink: #1b1c1d;
+    --ink-muted: #55565c;
+    --ink-subtle: #66676d;
+    --line: #e1e1e4;
+    --line-strong: #c9cacf;
+    --line-control: #85868c;
+    --signal-blue: #1d5bbf;
+    --signal-blue-hover: #174a9c;
+    --signal-blue-soft: #e7eefb;
+    --signal-teal: #0b6e72;
+    --signal-teal-hover: #08585b;
+    --signal-teal-soft: #e1f1f1;
+    --signal-plum: #86368a;
+    --signal-plum-hover: #6c2a70;
+    --signal-plum-soft: #f5e8f5;
+    --signal-slate: #3f4e63;
+    --signal-slate-hover: #2f3b4c;
+    --signal-slate-soft: #e8ebf0;
+    --signal-ocean: #1f5f80;
+    --signal-ocean-hover: #174b66;
+    --signal-ocean-soft: #e5eff5;
+    --signal-moss: #4a6420;
+    --signal-moss-hover: #3a5018;
+    --signal-moss-soft: #eaefe4;
+    --signal-ink: #ffffff;
+    --success: #1a7a3a;
+    --success-soft: #e4f3e9;
+    --success-bar: #2f9e57;
+    --warning: #855600;
+    --warning-soft: #fcefd2;
+    --danger: #b3261e;
+    --danger-soft: #fbe6e4;
+    --danger-ink: #ffffff;
+    --danger-bar: #df5a50;
+    --danger-bar-soft: #f3b9b4;
+    --planned: #5a3fbf;
+    --planned-soft: #eeeafc;
+    --planned-bar: #7b5de0;
+    --scrim: rgba(16, 17, 19, 0.45);
+    --shadow-overlay: 0 12px 32px rgba(16, 17, 19, 0.18), 0 2px 6px rgba(16, 17, 19, 0.10);
+  }
 }
