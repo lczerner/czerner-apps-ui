@@ -25,7 +25,14 @@
 :root { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; background: var(--canvas); color: var(--ink); font: 400 15px/22px var(--font-sans); -webkit-font-smoothing: antialiased; }
+/* A word longer than its line breaks, only where it alone does not fit (break-word): the min-content of a box stays its
+   longest word, so a table or a row never squeezes a name. A flex item does not get narrower than its min-content, so a
+   row of text (.list > li, .comment-head, .column-head, a summary, a picker's option, a step, .banner, .gate-top, .chip-wrap)
+   has overflow-wrap: anywhere: its text, also text that is not in an element of its own, gets narrower than its longest
+   word only where the row has no room. An item of such a row that keeps its width (an avatar, a count, a chip, a mark, a
+   step's number, a button, a picker's code) is flex: none or nowrap; an app's own short item there (a time, a code) is
+   marked so too. */
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 400 15px/22px var(--font-sans); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
 h1, h2, h3 { margin: 0; color: var(--ink); }
 h1 { font: 600 24px/32px var(--font-sans); letter-spacing: -0.01em; overflow-wrap: anywhere; }
 h2 { font: 600 18px/26px var(--font-sans); }
@@ -224,8 +231,8 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; margin:
 .chip-danger { background: var(--danger-soft); color: var(--danger); }
 .chip-planned { background: var(--planned-soft); color: var(--planned); }
 .chip-info { background: var(--surface-sunken); color: var(--ink); }
-.chip-wrap { height: auto; min-height: 24px; padding-top: 3px; padding-bottom: 3px; white-space: normal; line-height: 18px; border-radius: 12px; }
-.count { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: var(--radius-full); background: var(--surface-sunken); color: var(--ink-muted); font: 600 12px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.chip-wrap { height: auto; min-height: 24px; padding-top: 3px; padding-bottom: 3px; white-space: normal; line-height: 18px; border-radius: 12px; overflow-wrap: anywhere; }
+.count { flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: var(--radius-full); background: var(--surface-sunken); color: var(--ink-muted); font: 600 12px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
 .count-signal { background: var(--signal); color: var(--signal-ink); }
 .count-danger { background: var(--danger); color: var(--danger-ink); }
 .tag { display: inline-block; vertical-align: middle; height: 22px; line-height: 20px; padding: 0 7px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); color: var(--ink-muted); font-family: var(--font-sans); font-size: 13px; font-weight: 500; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -256,9 +263,10 @@ a.card:hover { border-color: var(--line-strong); }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 @media (max-width: 1100px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
 .kpi { display: flex; align-items: baseline; gap: var(--space-2); margin: var(--space-2) 0; }
-.kpi-value { font: 600 32px/36px var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-.kpi-label { color: var(--ink-muted); font-size: 13px; }
-.kv { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 6px var(--space-4); margin: 0; }
+.kpi-value { flex: none; font: 600 32px/36px var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.kpi-label { color: var(--ink-muted); font-size: 13px; min-width: 0; }
+/* The key's column is as wide as its longest key, but at most half the list, so that a long key leaves room for its value. */
+.kv { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); gap: 6px var(--space-4); margin: 0; }
 .kv dt { color: var(--ink-muted); overflow-wrap: anywhere; }
 .kv dd { margin: 0; overflow-wrap: anywhere; }
 
@@ -323,7 +331,7 @@ a.card:hover { border-color: var(--line-strong); }
 /* ---------- Board ---------- */
 .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: var(--space-3); overflow-x: auto; padding-bottom: var(--space-2); }
 .column { background: var(--surface-sunken); border-radius: var(--radius-md); padding: var(--space-2); min-width: 0; }
-.column-head { display: flex; align-items: center; gap: var(--space-2); padding: 6px var(--space-1) 10px; }
+.column-head { display: flex; align-items: center; gap: var(--space-2); padding: 6px var(--space-1) 10px; overflow-wrap: anywhere; }
 .column-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .task { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .task:hover { border-color: var(--line-strong); }
@@ -360,7 +368,7 @@ dialog::backdrop { background: var(--scrim); }
 .drawer-title h2 { flex: 1; }
 .drawer-sec { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); }
 .drawer-sec h3 { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
-.drawer-static { position: relative; box-shadow: none; z-index: 0; }
+.drawer-static { position: relative; box-shadow: none; z-index: 0; max-width: 100%; }
 
 .popover { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(400px, calc(100vw - 32px)); max-height: min(70vh, 540px); overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-overlay); padding: var(--space-2); }
 .popover-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-1) var(--space-2) var(--space-2); }
@@ -403,12 +411,14 @@ dialog::backdrop { background: var(--scrim); }
 .notice-danger { background: var(--danger-soft); } .notice-danger > .icon { color: var(--danger); }
 .notice-success { background: var(--success-soft); } .notice-success > .icon { color: var(--success); }
 .notice .btn { margin-left: auto; }
-.banner { display: flex; justify-content: center; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: 8px var(--space-4); background: var(--warning-soft); color: var(--warning); font-weight: 600; border-bottom: 1px solid var(--line); }
+.banner { display: flex; justify-content: center; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: 8px var(--space-4); background: var(--warning-soft); color: var(--warning); font-weight: 600; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .banner-danger { background: var(--danger-soft); color: var(--danger); }
 
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-2); padding: var(--space-7) var(--space-4); color: var(--ink-muted); }
 .empty .icon { width: 28px; height: 28px; stroke-width: 1.5; color: var(--ink-subtle); }
 .empty-title { color: var(--ink); font-weight: 600; }
+/* An item that is not stretched is at least as wide as its longest word: at most as wide as its box, so that a longer word breaks. */
+.empty > * { max-width: 100%; }
 .empty.compact { padding: var(--space-5) var(--space-3); }
 
 /* ---------- Start screens ---------- */
@@ -416,7 +426,8 @@ dialog::backdrop { background: var(--scrim); }
 /* The start screen fills the room between the strips; without an info bar it keeps no room for one. */
 body:not(:has(.infobar)) .gate { min-height: calc(100vh - var(--appbar-top, 0px) - var(--strip-bottom-h, 0px)); }
 .gate-box { width: min(560px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
-.gate-top { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-6); background: var(--chrome); color: var(--chrome-ink); border-bottom: 3px solid var(--signal-bright); font-weight: 600; font-size: 16px; }
+.gate-top { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-6); background: var(--chrome); color: var(--chrome-ink); border-bottom: 3px solid var(--signal-bright); font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+.gate-top .mark { flex: none; }
 .gate-top .spacer + * { font-weight: 400; }
 .gate-body { padding: var(--space-6); }
 .gate-body h1 { margin-bottom: var(--space-3); }
@@ -426,10 +437,12 @@ body:not(:has(.infobar)) .gate { min-height: calc(100vh - var(--appbar-top, 0px)
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); margin-top: var(--space-4); }
 .choice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .choice p { flex: 1; color: var(--ink-muted); margin: 0; }
+/* As in .empty: an item that is not stretched is at most as wide as the choice. */
+.choice > * { max-width: 100%; }
 
 .steps { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); list-style: none; margin: 0 0 var(--space-5); padding: 0; color: var(--ink-muted); font-size: 13px; }
-.steps li { display: flex; align-items: center; gap: var(--space-2); }
-.steps .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-control); font-weight: 600; font-size: 13px; }
+.steps li { display: flex; align-items: center; gap: var(--space-2); overflow-wrap: anywhere; }
+.steps .n { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-control); font-weight: 600; font-size: 13px; }
 .steps .done { color: var(--ink); }
 .steps .done .n { background: var(--success-soft); border-color: var(--success); color: var(--success); }
 .steps .current { color: var(--ink); font-weight: 600; }
@@ -460,12 +473,15 @@ body:not(:has(.infobar)) .gate { min-height: calc(100vh - var(--appbar-top, 0px)
 
 /* ---------- Comments, history, subtasks ---------- */
 .list { list-style: none; margin: 0; padding: 0; }
-.list > li { display: flex; align-items: center; gap: var(--space-2); padding: 6px 0; }
+.list > li { display: flex; align-items: center; gap: var(--space-2); padding: 6px 0; overflow-wrap: anywhere; }
+/* A button in a row of text keeps its label whole (the rows that break a long word anywhere, above). */
+:is(.list > li, .comment-head, .column-head, details.disclosure > summary, .picker-list [role='option'], .steps li, .banner, .gate-top, .chip-wrap) > .btn { flex: none; }
 .list.ruled > li { border-bottom: 1px solid var(--line); padding: 10px 0; }
 .list.ruled > li:last-child { border-bottom: 0; }
 .done-text { text-decoration: line-through; color: var(--ink-subtle); }
 .comment { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.comment-head { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--ink-muted); }
+/* A head that does not fit its line wraps its items (a name, a time), so that only a word longer than a whole line breaks. */
+.comment-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); font-size: 13px; color: var(--ink-muted); overflow-wrap: anywhere; }
 .comment-head strong { color: var(--ink); font-size: 15px; }
 .comment.return { background: var(--warning-soft); border: 0; border-radius: var(--radius-md); padding: 10px var(--space-3); }
 
@@ -475,7 +491,7 @@ body:not(:has(.infobar)) .gate { min-height: calc(100vh - var(--appbar-top, 0px)
 
 /* ---------- Disclosure ---------- */
 details.disclosure { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
-details.disclosure > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-4); cursor: pointer; font-weight: 600; list-style: none; border-radius: var(--radius-md); }
+details.disclosure > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-4); cursor: pointer; font-weight: 600; list-style: none; border-radius: var(--radius-md); overflow-wrap: anywhere; }
 details.disclosure > summary::-webkit-details-marker { display: none; }
 details.disclosure > summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 90ms linear; flex: none; }
 details.disclosure[open] > summary::before { transform: rotate(45deg); }
@@ -487,10 +503,10 @@ details.disclosure > .disclosure-body { padding: 0 var(--space-4) var(--space-4)
 .picker { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); padding: var(--space-2); }
 .picker input[type='search'] { width: 100%; }
 .picker-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; max-height: 280px; overflow: auto; }
-.picker-list [role='option'] { display: flex; align-items: baseline; gap: var(--space-2); min-height: 36px; padding: 7px var(--space-2); border-radius: var(--radius-sm); color: var(--ink); cursor: pointer; }
+.picker-list [role='option'] { display: flex; align-items: baseline; gap: var(--space-2); min-height: 36px; padding: 7px var(--space-2); border-radius: var(--radius-sm); color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
 .picker-list [role='option']:hover { background: var(--surface-hover); }
 .picker-list [aria-selected='true'] { background: var(--signal-soft); font-weight: 600; }
-.picker-list .code { margin-left: auto; color: var(--ink-muted); font: 400 13px/18px var(--font-mono); }
+.picker-list .code { flex: none; max-width: 50%; margin-left: auto; color: var(--ink-muted); font: 400 13px/18px var(--font-mono); }
 .picker-list .create { color: var(--signal); font-weight: 600; }
 
 /* ---------- Attachments ---------- */
