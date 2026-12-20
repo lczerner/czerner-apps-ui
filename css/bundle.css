@@ -149,7 +149,7 @@ body.has-infobar { padding-bottom: var(--infobar-h); }
 .section > h2 { margin-bottom: var(--space-3); }
 
 /* ---------- Buttons ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--control-h); padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: 500 15px/20px var(--font-sans); text-align: center; cursor: pointer; text-decoration: none; transition: background-color 90ms linear, border-color 90ms linear, color 90ms linear; }
+.btn { display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; gap: 6px; min-height: var(--control-h); padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: 500 15px/20px var(--font-sans); text-align: center; cursor: pointer; text-decoration: none; transition: background-color 90ms linear, border-color 90ms linear, color 90ms linear; }
 .btn-sm, td.actions .btn, .toolbar .btn, .appbar .btn { white-space: nowrap; }
 .btn:hover:not(:disabled) { border-color: var(--line-control); background: var(--surface-hover); }
 .btn:disabled, .btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
