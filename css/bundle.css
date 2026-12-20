@@ -178,7 +178,7 @@ body.has-infobar { padding-bottom: var(--infobar-h); }
 .segmented button[aria-checked='true'] { background: var(--signal-soft); color: var(--signal); font-weight: 600; }
 
 /* ---------- Forms ---------- */
-input[type='text'], input[type='search'], input[type='date'], input[type='time'], input[type='number'], input[type='url'], input[type='password'], select, textarea, .input {
+input[type='text'], input[type='search'], input[type='date'], input[type='time'], input[type='datetime-local'], input[type='number'], input[type='url'], input[type='password'], select, textarea, .input {
   font: 400 15px/20px var(--font-sans); min-height: var(--control-h); padding: 7px 10px; border: 1px solid var(--line-control); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); max-width: 100%; }
 textarea { width: 100%; min-height: 88px; resize: vertical; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--signal); outline-offset: -1px; border-color: var(--signal); }
