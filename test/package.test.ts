@@ -103,7 +103,8 @@ test('css/tokens.css prints the other themes with the values of the first theme'
 test('text tokens have 4.5:1 on the page grounds in each theme', () => {
   const value = colorValue;
   const texts = ['ink', 'ink-muted', 'ink-subtle', 'success', 'warning', 'danger', 'planned', 'signal-blue', 'signal-teal', 'signal-plum', 'signal-slate', 'signal-ocean', 'signal-moss'];
-  const grounds = ['surface', 'canvas', 'surface-sunken'];
+  // surface-hover: the ground of a hovered card link and of a hovered table row.
+  const grounds = ['surface', 'canvas', 'surface-sunken', 'surface-hover'];
   const fails: string[] = [];
   for (const { id } of tokens.color.themes)
     for (const t of texts)
@@ -136,11 +137,21 @@ test('a panel head is a sunken band that reaches the panel\'s edges', () => {
   assert.match(last, /border-bottom: 0;/);
 });
 
+test('a card link\'s hover shows the signal color', () => {
+  const hover = rule('a.card:hover');
+  assert.match(hover, /border-color: var\(--signal\);/);
+  assert.match(hover, /background: var\(--surface-hover\);/);
+});
+
 test('a neutral chip, a plain count and code show on the panel head\'s band', () => {
   // Their own ground is surface-sunken, the band's. A status chip and a colored count keep their own ground.
   const neutral = rule('.panel-head .chip:not(.chip-success, .chip-warning, .chip-danger, .chip-planned), .panel-head .count:not(.count-signal, .count-danger), .panel-head code');
   assert.match(neutral, /background: var\(--surface\);/);
   assert.match(rule('.chip-info'), /background: var\(--surface-sunken\);/);
+});
+
+test('a dialog\'s foot wraps its items', () => {
+  assert.match(rule('.dialog-foot'), /flex-wrap: wrap;/);
 });
 
 test('icons are valid 24px line icons', () => {
