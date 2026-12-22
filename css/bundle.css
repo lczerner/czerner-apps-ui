@@ -250,9 +250,14 @@ img.avatar { object-fit: cover; }
 /* ---------- Cards and panels ---------- */
 .panel, .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); min-width: 0; }
 .panel > h2, .panel > h3, .card > h3 { margin-bottom: var(--space-3); }
-/* PanelHead: the head of a panel: its title (h2) with an optional short subtitle, its tools at the end, a hairline under
-   it across the panel. Where the panel is narrow, the tools go under the title. A long title or subtitle breaks. */
-.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-4); flex-wrap: wrap; margin: 0 calc(-1 * var(--space-4)) var(--space-4); padding: 0 var(--space-4) var(--space-3); border-bottom: 1px solid var(--line); }
+/* PanelHead: the head of a panel: its title (h2) with an optional short subtitle and its tools at the end, on a sunken
+   band across the panel with a hairline under it, as a table's head is. Where the panel is narrow, the tools go under the
+   title. A long title or subtitle breaks. First in its panel, the band reaches the panel's top edge; last in it (a closed
+   panel), its bottom edge. A neutral chip, a plain count and code have the band's ground, so they take `surface` on it. */
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-4); flex-wrap: wrap; margin: 0 calc(-1 * var(--space-4)) var(--space-4); padding: var(--space-3) var(--space-4); background: var(--surface-sunken); border-bottom: 1px solid var(--line); }
+.panel-head:first-child { margin-top: calc(-1 * var(--space-4)); border-top-left-radius: calc(var(--radius-md) - 1px); border-top-right-radius: calc(var(--radius-md) - 1px); }
+.panel-head:last-child { margin-bottom: calc(-1 * var(--space-4)); border-bottom: 0; border-bottom-left-radius: calc(var(--radius-md) - 1px); border-bottom-right-radius: calc(var(--radius-md) - 1px); }
+.panel-head .chip:not(.chip-success, .chip-warning, .chip-danger, .chip-planned), .panel-head .count:not(.count-signal, .count-danger), .panel-head code { background: var(--surface); }
 .panel-title { min-width: 0; }
 .panel-title h2 { overflow-wrap: anywhere; }
 .panel-sub { margin: 2px 0 0; color: var(--ink-muted); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }

@@ -114,6 +114,35 @@ test('text tokens have 4.5:1 on the page grounds in each theme', () => {
   assert.deepEqual(fails, []);
 });
 
+// The body of the rule whose whole selector is `selector`, at a line's start, in bundle.css without its comments.
+const rule = (selector: string): string => {
+  const css = read('css/bundle.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = new RegExp(`^${escaped} \\{([^}]*)\\}`, 'm').exec(css);
+  assert.ok(m, `no rule ${selector}`);
+  return m[1];
+};
+
+test('a panel head is a sunken band that reaches the panel\'s edges', () => {
+  const head = rule('.panel-head');
+  assert.match(head, /background: var\(--surface-sunken\);/);
+  assert.match(head, /border-bottom: 1px solid var\(--line\);/);
+  assert.match(head, /padding: var\(--space-3\) var\(--space-4\);/);
+  const first = rule('.panel-head:first-child');
+  assert.match(first, /margin-top: calc\(-1 \* var\(--space-4\)\);/);
+  assert.match(first, /border-top-left-radius: calc\(var\(--radius-md\) - 1px\);/);
+  const last = rule('.panel-head:last-child');
+  assert.match(last, /margin-bottom: calc\(-1 \* var\(--space-4\)\);/);
+  assert.match(last, /border-bottom: 0;/);
+});
+
+test('a neutral chip, a plain count and code show on the panel head\'s band', () => {
+  // Their own ground is surface-sunken, the band's. A status chip and a colored count keep their own ground.
+  const neutral = rule('.panel-head .chip:not(.chip-success, .chip-warning, .chip-danger, .chip-planned), .panel-head .count:not(.count-signal, .count-danger), .panel-head code');
+  assert.match(neutral, /background: var\(--surface\);/);
+  assert.match(rule('.chip-info'), /background: var\(--surface-sunken\);/);
+});
+
 test('icons are valid 24px line icons', () => {
   assert.equal(Object.keys(ICONS).length, 39);
   for (const [name, shapes] of Object.entries(ICONS)) {
