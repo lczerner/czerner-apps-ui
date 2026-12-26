@@ -28,7 +28,7 @@ test('bundle.css reads only tokens that exist', () => {
   const defined = new Set([...read('css/tokens.css').matchAll(/--([a-z0-9-]+):/g), ...bundle.matchAll(/--([a-z0-9-]+)\s*:/g)].map((m) => m[1]));
   const used = new Set([...bundle.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]));
   // Variables that the app sets at run time. Each use has a fallback in bundle.css.
-  const APP_VARS = new Set(['drawer-top', 'appbar-top', 'strip-bottom-h']);
+  const APP_VARS = new Set(['drawer-top', 'appbar-top', 'strip-bottom-h', 'avatar-size']);
   assert.deepEqual([...used].filter((n) => !defined.has(n) && !APP_VARS.has(n)), []);
   for (const n of APP_VARS) assert.match(bundle, new RegExp(`var\\(--${n}, [^)]+\\)`), n);
 });
@@ -152,6 +152,73 @@ test('a neutral chip, a plain count and code show on the panel head\'s band', ()
 
 test('a dialog\'s foot wraps its items', () => {
   assert.match(rule('.dialog-foot'), /flex-wrap: wrap;/);
+});
+
+test('a checked button of a radio group has the pressed look', () => {
+  // A radio group drawn as buttons (role=radio, aria-checked) shows its choice as a toggle button shows its state.
+  const chosen = rule(".btn[aria-pressed='true'], .btn[aria-checked='true']");
+  assert.match(chosen, /background: var\(--signal-soft\);/);
+  assert.match(chosen, /border-color: var\(--signal\);/);
+  assert.match(chosen, /color: var\(--signal\);/);
+  assert.match(chosen, /font-weight: 600;/);
+});
+
+// Each rule of bundle.css without its comments: its selectors, split at the commas outside parentheses, and its body.
+const rules = (): { selectors: string[]; body: string }[] => {
+  const css = read('css/bundle.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  return [...css.matchAll(/^([^{}@]+)\{([^}]*)\}/gm)].map((m) => ({ selectors: m[1].split(/,(?![^(]*\))/).map((s) => s.trim()), body: m[2] }));
+};
+const HELD = ":hover:not(:disabled, [aria-disabled='true']";
+
+test('a held button does not change on hover, and keeps its focus ring', () => {
+  // A held button has aria-disabled='true': it is not :disabled, so each hover rule of a button excludes both.
+  const all = rules();
+  const selectors = all.flatMap((r) => r.selectors);
+  const hovers = selectors.filter((s) => /\.btn/.test(s) && s.includes(':hover'));
+  const expected = ['.btn', '.btn-primary', '.btn-danger', '.btn-ghost', '.btn-link', '.appbar .btn', '.gate-top .btn', '.appbar .btn-primary', '.appbar .popover .btn', '.appbar .popover .btn-ghost', '.toast .btn'];
+  assert.deepEqual(hovers.map((s) => s.replace(/:hover.*$/, '')).sort(), [...expected].sort());
+  for (const s of hovers) assert.ok(s.includes(HELD) && s.endsWith(')'), s);
+  // The focus ring is for every focused element, a held button too: no rule takes it away from a held or a disabled one.
+  assert.match(rule(':focus-visible'), /outline: 2px solid var\(--signal\);/);
+  assert.deepEqual(selectors.filter((s) => s.includes(':focus-visible') && s.includes('aria-disabled')), []);
+  const unringed = all.filter((r) => r.selectors.some((s) => s.includes('aria-disabled') || s.includes(':disabled')) && /(^|[;\s])outline(-[a-z]+)?\s*:/.test(r.body));
+  assert.deepEqual(unringed.map((r) => r.selectors.join(', ')), []);
+});
+
+test('a pressed or chosen button keeps its look on hover', () => {
+  // Its pressed rule is (0,2,0); each hover rule of a button kind is (0,3,0) and so excludes a pressed and a checked button.
+  const chosen = ":hover:not(:disabled, [aria-disabled='true'], [aria-pressed='true'], [aria-checked='true'])";
+  for (const kind of ['.btn', '.btn-primary', '.btn-danger', '.btn-ghost']) assert.ok(rules().some((r) => r.selectors.includes(kind + chosen)), kind);
+});
+
+test('a disabled or held segment does not change on hover, and a chosen one keeps its look', () => {
+  // :where() keeps the hover rule at (0,2,1), so the pressed and the checked segment's rules, later, still win.
+  const hover = rule(".segmented button:hover:where(:not(:disabled, [aria-disabled='true']))");
+  assert.match(hover, /background: var\(--surface-hover\);/);
+  const css = read('css/bundle.css');
+  const at = (s: string) => { const i = css.indexOf(s); assert.ok(i >= 0, s); return i; };
+  const h = at('.segmented button:hover:where(');
+  assert.ok(h < at(".segmented button[aria-pressed='true'], .segmented button[aria-selected='true'] {"));
+  assert.ok(h < at(".segmented button[aria-checked='true'] {"));
+  assert.deepEqual(rules().flatMap((r) => r.selectors).filter((s) => s.startsWith('.segmented button:hover') && !s.includes(':where(:not(:disabled, ')), []);
+});
+
+test('2 wide initials fit inside the border of each avatar size', () => {
+  const avatar = rule('.avatar');
+  assert.match(avatar, /width: var\(--avatar-size, 26px\); height: var\(--avatar-size, 26px\);/);
+  assert.match(avatar, /border: 2px solid var\(--surface\);/);
+  const font = /font: 600 min\((\d+)px, \(var\(--avatar-size, 26px\) - (\d+)px\) \* (\d+) \/ (\d+)\)\/1 var\(--font-sans\);/.exec(avatar);
+  assert.ok(font, avatar);
+  const [cap, inset, num, den] = font.slice(1).map(Number);
+  assert.equal(inset, 4, 'the inset is the 2 borders');
+  // The advance widths of IBM Plex Sans 600 (fonts/ibm-plex-sans-latin-600.woff2): M 0.817 em, W 0.949 em.
+  const MW = 0.817 + 0.949;
+  for (const size of [16, 20, 22, 24, 26, 28, 32, 34, 40, 48]) {
+    const px = Math.min(cap, ((size - inset) * num) / den);
+    assert.ok(MW * px <= size - inset, `"MW" in a ${size}px avatar: ${(MW * px).toFixed(1)}px in ${size - inset}px`);
+    // From 26px up, the initials keep the size that they had before the avatar scaled them.
+    if (size >= 26) assert.equal(px, 12, `${size}px`);
+  }
 });
 
 test('icons are valid 24px line icons', () => {

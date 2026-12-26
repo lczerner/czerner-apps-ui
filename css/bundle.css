@@ -92,16 +92,16 @@ body.has-infobar:has(.demo-strip.sticky-bottom) .drawer { bottom: calc(var(--inf
 .appbar input[type='search'], .appbar input[type='text'], .appbar select, .gate-top select { background: var(--chrome-raised); color: var(--chrome-ink); border-color: var(--chrome-line); }
 .appbar input::placeholder { color: var(--chrome-muted); }
 .appbar .btn, .gate-top .btn { background: var(--chrome-raised); color: var(--chrome-ink); border-color: var(--chrome-line); }
-/* :not(:disabled) as in .btn:hover:not(:disabled): else that rule wins and a hovered button in the bar turns white. */
-.appbar .btn:hover:not(:disabled), .gate-top .btn:hover:not(:disabled) { border-color: var(--chrome-muted); background: var(--chrome-raised); }
+/* :not(...) as in .btn:hover:not(...): else that rule wins and a hovered button in the bar turns white. */
+.appbar .btn:hover:not(:disabled, [aria-disabled='true']), .gate-top .btn:hover:not(:disabled, [aria-disabled='true']) { border-color: var(--chrome-muted); background: var(--chrome-raised); }
 .appbar .btn-primary { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); }
-.appbar .btn-primary:hover:not(:disabled) { background: var(--signal-hover); border-color: var(--signal-hover); }
+.appbar .btn-primary:hover:not(:disabled, [aria-disabled='true']) { background: var(--signal-hover); border-color: var(--signal-hover); }
 .appbar :focus-visible, .gate-top :focus-visible { outline-color: var(--chrome-ink); }
 /* A popover in the bar (the notification list) is a light surface: its controls keep the normal style, not the chrome style. */
 .appbar .popover .btn { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
-.appbar .popover .btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--line-control); }
+.appbar .popover .btn:hover:not(:disabled, [aria-disabled='true']) { background: var(--surface-hover); border-color: var(--line-control); }
 .appbar .popover .btn-ghost { background: transparent; border-color: transparent; color: var(--signal); }
-.appbar .popover .btn-ghost:hover:not(:disabled) { background: var(--signal-soft); border-color: transparent; }
+.appbar .popover .btn-ghost:hover:not(:disabled, [aria-disabled='true']) { background: var(--signal-soft); border-color: transparent; }
 .appbar .popover :focus-visible { outline-color: var(--signal); }
 .appbar-end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
 
@@ -158,19 +158,22 @@ body.has-infobar { padding-bottom: var(--infobar-h); }
 /* ---------- Buttons ---------- */
 .btn { display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; gap: 6px; min-height: var(--control-h); padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: 500 15px/20px var(--font-sans); text-align: center; cursor: pointer; text-decoration: none; transition: background-color 90ms linear, border-color 90ms linear, color 90ms linear; }
 .btn-sm, td.actions .btn, .toolbar .btn, .appbar .btn { white-space: nowrap; }
-.btn:hover:not(:disabled) { border-color: var(--line-control); background: var(--surface-hover); }
+/* A held button (aria-disabled='true': it keeps its focus and its place in the tab order) does not change on hover, as a disabled one does not. It keeps its focus ring.
+   A pressed or chosen button keeps its look on hover, as a pressed or checked segment does. */
+.btn:hover:not(:disabled, [aria-disabled='true'], [aria-pressed='true'], [aria-checked='true']) { border-color: var(--line-control); background: var(--surface-hover); }
 .btn:disabled, .btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 .btn-primary { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); font-weight: 600; }
-.btn-primary:hover:not(:disabled) { background: var(--signal-hover); border-color: var(--signal-hover); }
+.btn-primary:hover:not(:disabled, [aria-disabled='true'], [aria-pressed='true'], [aria-checked='true']) { background: var(--signal-hover); border-color: var(--signal-hover); }
 .btn-danger { color: var(--danger); }
-.btn-danger:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
+.btn-danger:hover:not(:disabled, [aria-disabled='true'], [aria-pressed='true'], [aria-checked='true']) { background: var(--danger-soft); border-color: var(--danger); }
 .btn-ghost { background: transparent; border-color: transparent; color: var(--signal); }
-.btn-ghost:hover:not(:disabled) { background: var(--signal-soft); border-color: transparent; }
-.btn[aria-pressed='true'] { background: var(--signal-soft); border-color: var(--signal); color: var(--signal); font-weight: 600; }
+.btn-ghost:hover:not(:disabled, [aria-disabled='true'], [aria-pressed='true'], [aria-checked='true']) { background: var(--signal-soft); border-color: transparent; }
+/* A pressed toggle button, and the checked button of a radio group drawn as buttons (role=radio): 1 look for a chosen button. */
+.btn[aria-pressed='true'], .btn[aria-checked='true'] { background: var(--signal-soft); border-color: var(--signal); color: var(--signal); font-weight: 600; }
 .btn-sm { min-height: var(--control-h-sm); padding: 0 10px; font-size: 13px; line-height: 18px; }
 /* A button that looks like a link: an action inside text ("Upravit"). Never use <a href="#"> for an action. */
 .btn-link { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--signal); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-.btn-link:hover { text-decoration-thickness: 2px; }
+.btn-link:hover:not(:disabled, [aria-disabled='true']) { text-decoration-thickness: 2px; }
 .btn-icon { padding: 0; width: var(--control-h); }
 .btn-icon.btn-sm { width: var(--control-h-sm); }
 /* A count on a button (unread notifications): <span class="has-badge"><button class="btn btn-icon">...</button><span class="count count-danger">7</span></span> */
@@ -179,7 +182,8 @@ body.has-infobar { padding-bottom: var(--infobar-h); }
 
 .segmented { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); padding: 2px; gap: 2px; }
 .segmented button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 3px; background: transparent; color: var(--ink-muted); font: 500 14px/1 var(--font-sans); cursor: pointer; }
-.segmented button:hover { color: var(--ink); background: var(--surface-hover); }
+/* :where() keeps the rule's specificity, so that a pressed or checked segment keeps its look on hover. A disabled or held segment does not change. */
+.segmented button:hover:where(:not(:disabled, [aria-disabled='true'])) { color: var(--ink); background: var(--surface-hover); }
 .segmented button[aria-pressed='true'], .segmented button[aria-selected='true'] { background: var(--signal-soft); color: var(--signal); font-weight: 600; }
 /* A radio group drawn as segments (role=radiogroup): its checked button as a pressed one. */
 .segmented button[aria-checked='true'] { background: var(--signal-soft); color: var(--signal); font-weight: 600; }
@@ -239,7 +243,10 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; margin:
 .tag::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; background: var(--tag, var(--line-control)); vertical-align: 0; }
 .tag-1 { --tag: var(--signal-blue); } .tag-2 { --tag: var(--signal-teal); } .tag-3 { --tag: var(--signal-plum); } .tag-4 { --tag: var(--signal-slate); }
 .tag-5 { --tag: var(--success-bar); } .tag-6 { --tag: var(--warning-bar); } .tag-7 { --tag: var(--planned-bar); } .tag-8 { --tag: var(--danger-bar); }
-.avatar { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-sunken); color: var(--ink); font: 600 12px/1 var(--font-sans); border: 2px solid var(--surface); }
+/* --avatar-size: the app sets it to the avatar's size where it is not 26px. The initials are 12px from 26px up. In a
+   smaller avatar they scale with the space inside the border, as 12px in the 22px of a 26px avatar: 2 wide letters
+   ("MW") stay inside the circle. */
+.avatar { display: inline-grid; place-items: center; width: var(--avatar-size, 26px); height: var(--avatar-size, 26px); border-radius: 50%; background: var(--surface-sunken); color: var(--ink); font: 600 min(12px, (var(--avatar-size, 26px) - 4px) * 6 / 11)/1 var(--font-sans); border: 2px solid var(--surface); }
 /* An avatar keeps its size in a flex row, with a picture or none; its picture fills its circle. */
 .avatar { flex: none; }
 img.avatar { object-fit: cover; }
@@ -401,7 +408,7 @@ dialog::backdrop { background: var(--scrim); }
 .toast-danger { border-color: var(--danger); }
 .toast .btn { min-height: var(--control-h-sm); padding: 0 10px; font-size: 13px; margin-left: auto; background: transparent; color: inherit; border-color: currentColor; }
 .toast .btn, .toast .btn-icon { flex: none; }
-.toast .btn:hover:not(:disabled) { background: transparent; border-color: currentColor; text-decoration: underline; }
+.toast .btn:hover:not(:disabled, [aria-disabled='true']) { background: transparent; border-color: currentColor; text-decoration: underline; }
 .toast .btn-icon { width: var(--control-h-sm); padding: 0; border-color: transparent; }
 .toast .btn + .btn { margin-left: 4px; }
 .toast :focus-visible { outline-color: currentColor; }
