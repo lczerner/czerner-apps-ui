@@ -34,7 +34,7 @@ test('bundle.css reads only tokens that exist', () => {
 });
 
 test('no stylesheet loads from the network', () => {
-  for (const f of ['css/bundle.css', 'css/tokens.css']) {
+  for (const f of ['css/bundle.css', 'css/tokens.css', 'css/graph.css']) {
     const text = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(text, /url\(|@import/, f);
   }
@@ -249,7 +249,7 @@ test('the package has no runtime dependencies', () => {
 });
 
 test('each source file starts with the license header', () => {
-  const files = ['css/bundle.css', 'css/tokens.css', 'css/fonts.css', 'src/icons.ts', 'scripts/tokens.mjs', 'scripts/fonts.mjs', 'test/package.test.ts', 'Makefile'];
+  const files = ['css/bundle.css', 'css/tokens.css', 'css/fonts.css', 'css/graph.css', 'src/icons.ts', 'src/graph.ts', 'scripts/tokens.mjs', 'scripts/fonts.mjs', 'test/package.test.ts', 'test/graph.test.ts', 'test/fake-dom.ts', 'Makefile'];
   for (const f of files) {
     const head = read(f).split('\n').slice(0, 4).join('\n');
     assert.match(head, /SPDX-License-Identifier: MIT/, f);
