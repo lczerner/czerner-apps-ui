@@ -3,12 +3,14 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Czerner Apps design system for offline 1-file apps: tokens, stylesheet, vendored fonts and icons",
+  "description": "Czerner Apps design system for offline 1-file apps: tokens, stylesheet, vendored fonts and icons, and a graph component",
   "exports": {
     "./tokens.css": "./css/tokens.css",
     "./bundle.css": "./css/bundle.css",
     "./fonts.css": "./css/fonts.css",
+    "./graph.css": "./css/graph.css",
     "./icons": "./src/icons.ts",
+    "./graph": "./src/graph.ts",
     "./third-party.json": "./third-party.json",
     "./package.json": "./package.json"
   },

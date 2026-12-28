@@ -1,0 +1,90 @@
+/* SPDX-License-Identifier: MIT
+   Copyright 2026, Lukáš Czerner <lukas@czerner.cz> */
+/* The graph component (src/graph.ts, mountGraph). Load it after bundle.css. It reads only tokens, and 1 variable
+   that the app sets: --graph-height, the height of the drawing (default 480px).
+   This file is not a copy of the design system: bundle.css is, so the graph has a file of its own. */
+
+.graph { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+/* The toolbar and, while the graph is editable, the hint of its edit buttons beside it. In a narrow drawing the
+   hint wraps under the buttons. */
+.graph-head { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; }
+.graph-bar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.graph-hint { flex: 1 1 16rem; display: flex; flex-wrap: wrap; column-gap: var(--space-2); margin: 0; color: var(--ink-muted); font: 400 13px/18px var(--font-sans); }
+.graph-hint > span:empty { display: none; }
+.graph-status { margin: 0; color: var(--ink-muted); font: 400 13px/18px var(--font-sans); }
+.graph-canvas { display: block; width: 100%; height: var(--graph-height, 480px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); touch-action: none; user-select: none; }
+.graph-canvas:focus-within { border-color: var(--line-strong); }
+.graph-ground { fill: transparent; cursor: grab; }
+.graph-ground:active { cursor: grabbing; }
+
+/* The lines keep their width in pixels at each zoom. */
+.graph-hit, .graph-line, .graph-arrow, .graph-ring, .graph-mark { vector-effect: non-scaling-stroke; }
+
+/* Edges: a wide line that takes the pointer, and the drawn line. The label pass (src/graph.ts, placeLabels) shows
+   a label on an edge of the focused or the selected node, and on a focused or a selected edge, where it has room:
+   such an edge gets data-label="shown". */
+.graph-edge { cursor: pointer; outline: none; }
+.graph-hit { fill: none; stroke: transparent; stroke-width: 12px; }
+.graph-line { fill: none; stroke: var(--line-control); stroke-width: 1.5px; }
+.graph-arrow { fill: var(--line-control); }
+.graph-edge-label { display: none; fill: var(--ink-muted); font: 500 12px/1 var(--font-sans); font-size: calc(12px * var(--graph-unit, 1)); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--surface); stroke-width: calc(4px * var(--graph-unit, 1)); stroke-linejoin: round; }
+.graph-edge[data-label='shown'] .graph-edge-label { display: inline; }
+.graph-edge[data-near='true'] .graph-line { stroke: var(--ink-muted); }
+.graph-edge[data-near='true'] .graph-arrow { fill: var(--ink-muted); }
+.graph-edge[aria-pressed='true'] .graph-line { stroke: var(--signal); stroke-width: 2.5px; }
+.graph-edge[aria-pressed='true'] .graph-arrow { fill: var(--signal); }
+.graph-edge:focus-visible .graph-line { stroke: var(--signal); stroke-width: 3px; stroke-dasharray: 6 3; }
+.graph-edge:focus-visible .graph-arrow { fill: var(--signal); }
+
+/* Nodes: the mark in the kind's color, the label below it, and a ring for the focus. The labels keep their size
+   in pixels at each zoom: --graph-unit is the units of the layout in 1 pixel (src/graph.ts). A label is
+   --graph-gap from the node's center: 11 pixels, or 17 units (outside the mark and its focus ring) where that is
+   more. Its halo (a stroke of 4 pixels, so 2 pixels outside the glyphs) in the color of the drawing's ground keeps
+   it readable over a line. */
+.graph-node { --graph-tone: var(--ink-muted); --graph-tone-soft: var(--surface-sunken); --graph-gap: max(calc(11px * var(--graph-unit, 1)), 17px); cursor: pointer; outline: none; }
+.graph-tone-blue { --graph-tone: var(--signal-blue); --graph-tone-soft: var(--signal-blue-soft); }
+.graph-tone-teal { --graph-tone: var(--signal-teal); --graph-tone-soft: var(--signal-teal-soft); }
+.graph-tone-plum { --graph-tone: var(--signal-plum); --graph-tone-soft: var(--signal-plum-soft); }
+.graph-tone-slate { --graph-tone: var(--signal-slate); --graph-tone-soft: var(--signal-slate-soft); }
+.graph-tone-ocean { --graph-tone: var(--signal-ocean); --graph-tone-soft: var(--signal-ocean-soft); }
+.graph-tone-moss { --graph-tone: var(--signal-moss); --graph-tone-soft: var(--signal-moss-soft); }
+.graph-mark { fill: var(--graph-tone-soft); stroke: var(--graph-tone); stroke-width: 2px; }
+/* The text has y=26: each transform below takes the 26 units away again. */
+.graph-label { fill: var(--ink); font: 500 13px/1 var(--font-sans); font-size: calc(13px * var(--graph-unit, 1)); text-anchor: middle; dominant-baseline: hanging; transform: translateY(calc(var(--graph-gap) - 26px)); paint-order: stroke; stroke: var(--surface); stroke-width: calc(4px * var(--graph-unit, 1)); stroke-linejoin: round; }
+/* The label pass (src/graph.ts, placeLabels) puts a label right of, above or left of its mark where below has no
+   room, and hides it where no side has room: the node gets data-label "right", "above", "left" or "hidden". */
+.graph-node[data-label='right'] .graph-label { text-anchor: start; dominant-baseline: central; transform: translate(var(--graph-gap), -26px); }
+.graph-node[data-label='above'] .graph-label { dominant-baseline: alphabetic; transform: translateY(calc(-1 * var(--graph-gap) - 4px * var(--graph-unit, 1) - 26px)); }
+.graph-node[data-label='left'] .graph-label { text-anchor: end; dominant-baseline: central; transform: translate(calc(-1 * var(--graph-gap)), -26px); }
+.graph-node[data-label='hidden'] .graph-label { display: none; }
+/* The focus ring and the ring of a new link's source: 5 units around the mark, and at least 9 pixels. */
+.graph-ring { fill: none; stroke: none; stroke-width: 2px; r: max(15px, calc(9px * var(--graph-unit, 1))); }
+.graph-node:hover .graph-mark { stroke-width: 3px; }
+.graph-node[aria-pressed='true'] .graph-mark { fill: var(--graph-tone); }
+.graph-node[aria-pressed='true'] .graph-label { font-weight: 600; }
+.graph-node[data-link-source='true'] .graph-ring { stroke: var(--graph-tone); stroke-dasharray: 3 3; }
+.graph-node:focus-visible .graph-ring { stroke: var(--signal); }
+
+/* The text alternative: a table of the nodes and their links. */
+.graph-keys { margin: 0; color: var(--ink-muted); font: 400 13px/18px var(--font-sans); }
+.graph-text > summary { cursor: pointer; color: var(--ink); font: 500 14px/20px var(--font-sans); }
+.graph-text > .table-box { margin-top: var(--space-2); max-height: 480px; overflow-y: auto; }
+/* A row's header is the node's name: it looks like a cell, not like a column's header. */
+.graph-text .table tbody th { background: var(--surface); color: var(--ink); font: 400 14px/20px var(--font-sans); white-space: normal; }
+.graph-text .table tbody tr:last-child > th { border-bottom: 0; }
+.graph-text button[aria-pressed='true'] { font-weight: 600; }
+.graph-links { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+
+/* The component has no animation and no transition. The rule below keeps it so if an app adds one. */
+@media (prefers-reduced-motion: reduce) { .graph, .graph * { transition: none !important; animation: none !important; } }
+
+@media (forced-colors: active) {
+  .graph-line, .graph-mark { stroke: CanvasText; }
+  .graph-arrow { fill: CanvasText; }
+  .graph-label, .graph-edge-label { fill: CanvasText; stroke: Canvas; }
+  .graph-node:focus-visible .graph-ring, .graph-edge:focus-visible .graph-line { stroke: Highlight; }
+  .graph-node[aria-pressed='true'] .graph-mark { fill: Highlight; }
+  .graph-edge[aria-pressed='true'] .graph-line, .graph-edge[data-near='true'] .graph-line { stroke: Highlight; }
+  .graph-edge[aria-pressed='true'] .graph-arrow, .graph-edge[data-near='true'] .graph-arrow { fill: Highlight; }
+  .graph-node[data-link-source='true'] .graph-ring { stroke: Highlight; }
+}
