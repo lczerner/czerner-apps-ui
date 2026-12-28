@@ -64,8 +64,8 @@ export interface GraphLayoutOptions {
   readonly maxEdges?: number;
   /**
    * The layout before a change. A node is touched if it is new or its neighbours changed. If the touched and the
-   * removed nodes are at most 5, or at most 1/10 of the nodes, the nodes keep their points, and only the nodes up
-   * to 2 links from a touched node move a little. Else the layout starts again.
+   * removed nodes are at most 5, or at most 1/10 of the nodes, each node of the previous layout keeps its point,
+   * and only a new node gets a point: a free point near its placed neighbours. Else the layout starts again.
    */
   readonly previous?: GraphLayout;
 }
@@ -121,11 +121,14 @@ const LABEL_HALF_W = 70;
 const LABEL_BELOW = 30;
 const COMPONENT_GAP = 20;
 const ITERATIONS = 200;
-// A layout from a previous one: fewer steps, from a low temperature, and only the nodes up to 2 links from a
-// change move.
-const UPDATE_ITERATIONS = 60;
-const UPDATE_TEMPERATURE = EDGE_LENGTH / 4;
-const UPDATE_REACH = 2;
+// A layout from a previous one: a new node goes to the first free point of a square spiral around its target, in
+// steps of SLOT. A point is free if no node is nearer than SLOT_CLEAR (5.5 times the radius of a mark), and no
+// drawn edge is nearer than LINE_CLEAR, so that a new node does not sit on a line that is not its own. The label
+// pass hides a label that has no room. The spiral has 41 by 41 points: up to 20 steps from the target.
+const SLOT = EDGE_LENGTH / 4;
+const SLOT_CLEAR = EDGE_LENGTH / 2;
+const LINE_CLEAR = GRAPH_NODE_RADIUS + 6;
+const SLOT_TRIES = 41 * 41;
 const PARALLEL_GAP = 22;
 const ARROW_LENGTH = 8;
 const ARROW_HALF_W = 4;
@@ -182,13 +185,13 @@ const spiral = (count: number): Point[] => {
   }
   return out;
 };
+const SLOT_SPIRAL = spiral(SLOT_TRIES);
 
 // Fruchterman-Reingold on 1 connected component: a fixed number of steps, a temperature that falls in a line, and
 // a repulsion only between nodes in the same or in a next cell of a grid (cells of 2 edge lengths). Each step
 // visits the cells in a fixed order, so the result is the same for the same input.
 const FORWARD: readonly (readonly [number, number])[] = [[1, -1], [1, 0], [1, 1], [0, 1]];
-// A node in `fixed` pushes and pulls the others but does not move.
-const forceLayout = (pos: Point[], links: readonly (readonly [number, number])[], steps: number, t0: number, fixed?: ReadonlySet<number>): void => {
+const forceLayout = (pos: Point[], links: readonly (readonly [number, number])[], steps: number, t0: number): void => {
   const n = pos.length;
   if (n < 2) return;
   const k = EDGE_LENGTH;
@@ -247,7 +250,6 @@ const forceLayout = (pos: Point[], links: readonly (readonly [number, number])[]
     }
     const t = t0 * (1 - it / steps);
     for (let i = 0; i < n; i++) {
-      if (fixed?.has(i)) continue;
       const ix = fx[i] ?? 0;
       const iy = fy[i] ?? 0;
       const len = Math.sqrt(ix * ix + iy * iy);
@@ -357,7 +359,6 @@ export function layoutGraph(input: GraphInput, options: GraphLayoutOptions = {})
   // A node is touched if the previous layout lacks it or its neighbours changed. The layout starts from the
   // previous one only if the touched and the removed nodes are at most 5, or at most 1/10 of the nodes.
   const prev = options.previous;
-  let touched: boolean[] = [];
   let fromPrevious = false;
   if (prev && prev.nodes.length && sorted.length) {
     const before = new Map<string, Set<string>>();
@@ -368,7 +369,7 @@ export function layoutGraph(input: GraphInput, options: GraphLayoutOptions = {})
         else before.set(p, new Set([q]));
       }
     }
-    touched = sorted.map((n, v) => {
+    const touched = sorted.map((n, v) => {
       if (!prev.nodeById.has(n.id)) return true;
       const old = before.get(n.id) ?? new Set<string>();
       const now = item(neighbours, v);
@@ -380,64 +381,90 @@ export function layoutGraph(input: GraphInput, options: GraphLayoutOptions = {})
   }
 
   if (prev && fromPrevious) {
-    // The nodes of the previous layout keep their points. A new node starts near its placed neighbours, or in a
-    // column to the right of the previous bounds. Only the nodes up to UPDATE_REACH links from a touched node
-    // move, from a low temperature; the others stay.
+    // Each node of the previous layout keeps its point: an added or a removed edge between them moves nothing.
+    // A new node goes to the first free point near the middle of its placed neighbours. A new node with no
+    // placed neighbour goes to the first free point near the top right corner of the previous bounds. No node
+    // that is placed moves for a new one.
     const placed = sorted.map((n, v) => {
       const p = prev.nodeById.get(n.id);
       if (p) position[v] = { x: p.x, y: p.y };
       return p !== undefined;
     });
-    for (let progress = true; progress; ) {
-      progress = false;
+    // The points that are taken, in a grid of cells of SLOT_CLEAR, so that a test reads 9 cells.
+    const taken = new Map<string, Point[]>();
+    const cellOf = (p: Point) => [Math.floor(p.x / SLOT_CLEAR), Math.floor(p.y / SLOT_CLEAR)] as const;
+    const takePoint = (p: Point) => {
+      const [cx, cy] = cellOf(p);
+      const list = taken.get(`${cx} ${cy}`);
+      if (list) list.push(p);
+      else taken.set(`${cx} ${cy}`, [p]);
+    };
+    // The drawn edges, in the same grid: each edge is in the cell of each point along it, at steps of SLOT_CLEAR / 2.
+    // A segment nearer than LINE_CLEAR to a point has such a point in the 9 cells around it.
+    const lines = new Map<string, Set<number>>();
+    const segments: [Point, Point][] = [];
+    const takeLine = (a: Point, b: Point) => {
+      const i = segments.length;
+      segments.push([a, b]);
+      const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (SLOT_CLEAR / 2)));
+      for (let k = 0; k <= steps; k++) {
+        const [cx, cy] = cellOf({ x: a.x + ((b.x - a.x) * k) / steps, y: a.y + ((b.y - a.y) * k) / steps });
+        const set = lines.get(`${cx} ${cy}`);
+        if (set) set.add(i);
+        else lines.set(`${cx} ${cy}`, new Set([i]));
+      }
+    };
+    const toSegment = (p: Point, [a, b]: [Point, Point]): number => {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len2 = dx * dx + dy * dy;
+      const t = len2 === 0 ? 0 : Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2));
+      return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+    };
+    const isFree = (p: Point): boolean => {
+      const [cx, cy] = cellOf(p);
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dy = -1; dy <= 1; dy++) {
+          for (const q of taken.get(`${cx + dx} ${cy + dy}`) ?? []) if (Math.hypot(q.x - p.x, q.y - p.y) < SLOT_CLEAR) return false;
+          for (const i of lines.get(`${cx + dx} ${cy + dy}`) ?? []) if (toSegment(p, item(segments, i)) < LINE_CLEAR) return false;
+        }
+      return true;
+    };
+    for (let v = 0; v < sorted.length; v++) if (placed[v]) takePoint(item(position, v));
+    for (const [a, b] of links) if (placed[a] && placed[b]) takeLine(item(position, a), item(position, b));
+    const freeNear = (target: Point): Point => {
+      let last = target;
+      for (const s of SLOT_SPIRAL) {
+        last = { x: round(target.x + s.x * SLOT), y: round(target.y + s.y * SLOT) };
+        if (isFree(last)) break;
+      }
+      return last;
+    };
+    const place = (v: number, target: Point) => {
+      const p = freeNear(target);
+      position[v] = p;
+      takePoint(p);
+      placed[v] = true;
+      for (const w of item(neighbours, v)) if (placed[w] && w !== v) takeLine(p, item(position, w));
+    };
+    for (let left = placed.filter((p) => !p).length; left > 0; ) {
+      let progress = false;
       for (let v = 0; v < sorted.length; v++) {
         if (placed[v]) continue;
         const near = item(neighbours, v).filter((w) => placed[w]);
         if (!near.length) continue;
         const mx = near.reduce((s, w) => s + item(position, w).x, 0) / near.length;
         const my = near.reduce((s, w) => s + item(position, w).y, 0) / near.length;
-        position[v] = { x: mx + (EDGE_LENGTH / 2) * ((v % 3) - 1), y: my + EDGE_LENGTH / 2 };
-        placed[v] = true;
+        place(v, { x: mx, y: my });
+        left--;
         progress = true;
       }
-    }
-    let free = 0;
-    for (let v = 0; v < sorted.length; v++) {
-      if (placed[v]) continue;
-      position[v] = { x: prev.bounds.x + prev.bounds.w + LABEL_HALF_W + COMPONENT_GAP, y: prev.bounds.y + GRAPH_NODE_RADIUS + free * (2 * GRAPH_NODE_RADIUS + LABEL_BELOW) };
-      free++;
-    }
-    const reach = new Map<number, number>();
-    const queue: number[] = [];
-    touched.forEach((t, v) => {
-      if (t) {
-        reach.set(v, 0);
-        queue.push(v);
-      }
-    });
-    for (let i = 0; i < queue.length; i++) {
-      const v = item(queue, i);
-      const d = entry(reach, v);
-      if (d < UPDATE_REACH)
-        for (const w of item(neighbours, v))
-          if (!reach.has(w)) {
-            reach.set(w, d + 1);
-            queue.push(w);
-          }
-    }
-    for (const members of comps) {
-      if (!members.some((v) => touched[v])) continue;
-      const local = new Map(members.map((v, i) => [v, i]));
-      const pos = members.map((v) => ({ ...item(position, v) }));
-      const fixed = new Set(members.flatMap((v, i) => (reach.has(v) ? [] : [i])));
-      forceLayout(pos, linksOf(local), UPDATE_ITERATIONS, UPDATE_TEMPERATURE, fixed);
-      members.forEach((v, i) => {
-        position[v] = item(pos, i);
-      });
-    }
-    for (let v = 0; v < position.length; v++) {
-      const p = item(position, v);
-      position[v] = { x: round(p.x), y: round(p.y) };
+      if (progress || left === 0) continue;
+      // No new node has a placed neighbour: the first of them starts near the top right corner, and its own new
+      // neighbours follow it in the next round.
+      const v = placed.indexOf(false);
+      place(v, { x: prev.bounds.x + prev.bounds.w + LABEL_HALF_W + COMPONENT_GAP, y: prev.bounds.y + GRAPH_NODE_RADIUS });
+      left--;
     }
   } else {
     // Each component starts at its node with the most neighbours, and its nodes get the points of a spiral in the
@@ -600,7 +627,10 @@ export function moveFocus(layout: GraphLayout, fromId: string | null, key: Graph
   return best ? best.id : from.id;
 }
 
-/** The texts of the component. The default is English; an app gives its own for another language. */
+/**
+ * The texts of the component. The default is English. For another language, an app gives each text: a text that
+ * it does not give stays English. textSummary, nodeName and cut get `number` as their last argument.
+ */
 export interface GraphStrings {
   /** The role description of the drawing, for a screen reader. */
   readonly graph: string;
@@ -611,23 +641,41 @@ export interface GraphStrings {
   readonly fit: string;
   readonly startLink: string;
   readonly removeLink: string;
+  /** The hint beside the edit buttons, while "link" is held because no node is selected. */
+  readonly hintStartLink: string;
+  /** The hint while a new link waits for its second node. */
+  readonly hintLinkTarget: string;
+  /** The hint while "remove" is held because no link is selected. */
+  readonly hintRemoveLink: string;
   readonly empty: string;
-  readonly textSummary: (nodes: number, edges: number) => string;
+  /**
+   * A count as text, for example 1,200 in English. The view gives it as the last argument to each text below that
+   * has a count. Given alone, it changes only the format of the counts: the words stay English.
+   */
+  readonly number: (n: number) => string;
+  readonly textSummary: (nodes: number, edges: number, number?: (n: number) => string) => string;
   readonly columnNode: string;
   readonly columnKind: string;
   readonly columnLinks: string;
   readonly noLinks: string;
   /** The name of a node in the drawing: its label, its kind, its number of edges. */
-  readonly nodeName: (node: LaidNode) => string;
+  readonly nodeName: (node: LaidNode, number?: (n: number) => string) => string;
   /** The name of an edge in the drawing. */
   readonly edgeName: (edge: LaidEdge, source: LaidNode, target: LaidNode) => string;
   /** 1 edge of a node in the text alternative: what the edge is, seen from `from`, to `other`. */
   readonly linkPhrase: (edge: LaidEdge, from: LaidNode, other: LaidNode) => string;
-  readonly cut: (cut: GraphLayout['cut'], shownNodes: number, shownEdges: number) => string;
+  readonly cut: (cut: GraphLayout['cut'], shownNodes: number, shownEdges: number, number?: (n: number) => string) => string;
   readonly linkPrompt: (source: LaidNode) => string;
 }
 
-const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+/** A count in English: the digits in groups of 3, with a comma between them. */
+const englishNumber = (n: number): string => {
+  const digits = String(Math.abs(Math.trunc(n)));
+  let out = '';
+  for (let i = 0; i < digits.length; i++) out += (i > 0 && (digits.length - i) % 3 === 0 ? ',' : '') + digits.charAt(i);
+  return n < 0 ? `-${out}` : out;
+};
+const plural = (n: number, one: string, many: string, number: (n: number) => string): string => `${number(n)} ${n === 1 ? one : many}`;
 
 export const GRAPH_STRINGS_EN: GraphStrings = {
   graph: 'graph',
@@ -638,19 +686,24 @@ export const GRAPH_STRINGS_EN: GraphStrings = {
   fit: 'Fit',
   startLink: 'Link from the selected node',
   removeLink: 'Remove the selected link',
+  hintStartLink: 'Select a node to start a link.',
+  hintLinkTarget: 'Select the second node of the link, or press Escape.',
+  hintRemoveLink: 'Select a link to remove it.',
   empty: 'The graph has no nodes.',
-  textSummary: (nodes, edges) => `Nodes and links as a table: ${plural(nodes, 'node', 'nodes')}, ${plural(edges, 'link', 'links')}`,
+  number: englishNumber,
+  textSummary: (nodes, edges, number = englishNumber) => `Nodes and links as a table: ${plural(nodes, 'node', 'nodes', number)}, ${plural(edges, 'link', 'links', number)}`,
   columnNode: 'Node',
   columnKind: 'Kind',
   columnLinks: 'Links',
   noLinks: 'No links',
-  nodeName: (n) => [n.label, n.kindLabel, plural(n.degree, 'link', 'links')].filter((s) => s !== undefined).join(', '),
+  nodeName: (n, number = englishNumber) => [n.label, n.kindLabel, plural(n.degree, 'link', 'links', number)].filter((s) => s !== undefined).join(', '),
   edgeName: (e, s, t) => `${e.label ?? 'link'}: ${s.label} ${e.directed ? 'to' : 'and'} ${t.label}`,
   linkPhrase: (e, from, other) => {
     if (!e.directed || e.source === from.id) return `${e.label ?? 'linked to'} ${other.label}`;
     return e.reverseLabel !== undefined ? `${e.reverseLabel} ${other.label}` : `${e.label ?? 'linked'}, from ${other.label}`;
   },
-  cut: (cut, shownNodes, shownEdges) => `The graph is too large. It shows ${shownNodes} of ${shownNodes + cut.nodes} nodes and ${shownEdges} of ${shownEdges + cut.edges} links.`,
+  cut: (cut, shownNodes, shownEdges, number = englishNumber) =>
+    `The graph is too large. It shows ${number(shownNodes)} of ${number(shownNodes + cut.nodes)} nodes and ${number(shownEdges)} of ${number(shownEdges + cut.edges)} links.`,
   linkPrompt: (s) => `Choose the node to link to ${s.label}. Escape cancels.`,
 };
 
@@ -699,6 +752,200 @@ export function revealPoint(view: GraphViewBox, p: { x: number; y: number }, mar
   return x === view.x && y === view.y ? view : { ...view, x: round(x), y: round(y) };
 }
 
+// ---------- The labels ----------
+
+/** The size of a node's label on the screen, in pixels, at each zoom. */
+export const GRAPH_LABEL_PX = 13;
+/** The size of an edge's label on the screen, in pixels, at each zoom. */
+export const GRAPH_EDGE_LABEL_PX = 12;
+// The width of a character, as a part of the font size, in 5 classes measured with the sans font of the tokens
+// (IBM Plex Sans 500) in Chromium, and a sixth class of 1 em for Chinese, Japanese and Korean. The pass reads no
+// DOM, so it measures no text. For the labels of the preview's
+// graphs, the estimate was 0.91 to 1.02 times the real width. The height of a label's line, as a part of the font
+// size.
+const NARROW_CHARS = /[\s'ijlí,.!:;[\]|]/u;
+const SEMI_CHARS = /[ftťrř(){}\-/\\"IÍ]/u;
+const WIDE_CHARS = /[mMwW@%…]/u;
+const CAPITALS = /\p{Lu}/u;
+// Chinese, Japanese and Korean characters are about 1 em wide in each font.
+const FULL_CHARS = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+const charWidth = (ch: string): number =>
+  NARROW_CHARS.test(ch) ? 0.28 : SEMI_CHARS.test(ch) ? 0.37 : WIDE_CHARS.test(ch) ? 0.88 : FULL_CHARS.test(ch) ? 1 : CAPITALS.test(ch) ? 0.66 : 0.57;
+const LINE_HEIGHT = 1.25;
+// The space around a label that no other label and no mark takes, in pixels: its halo of 2 pixels outside the
+// glyphs (a stroke of 4 pixels on the outline).
+const LABEL_PAD_PX = 2;
+// A node's label is at least 11 pixels and at least 17 units from the node's center: outside the mark and its
+// focus ring (15 units, with a stroke of 2 pixels). css/graph.css has the same numbers.
+const LABEL_TOP_PX = 11;
+const LABEL_TOP_UNITS = GRAPH_NODE_RADIUS + 7;
+// The mark of each other node is at least this much farther from a label than the label's own mark, in pixels, so
+// that a person sees which node a label names.
+const OTHER_MARK_MARGIN_PX = 4;
+// The cells of the grid that finds the boxes near a box, in pixels.
+const LABEL_CELL_PX = 64;
+
+/** The text of a label: at most 24 characters. */
+export const labelText = (s: string): string => (s.length > 24 ? `${s.slice(0, 23)}…` : s);
+/** The estimated width of a label's text on the screen, in pixels, for a font size in pixels. */
+export const labelWidth = (text: string, px: number): number => {
+  let em = 0;
+  for (const ch of text) em += charWidth(ch);
+  return round(em * px);
+};
+
+/** The order of the label pass: what the user is at, then what is near it. */
+export interface GraphLabelFocus {
+  /** The nodes whose labels show in each case: the selected and the focused node. */
+  readonly nodes?: readonly string[];
+  /** The edges whose labels show in each case: the selected and the focused edge. */
+  readonly edges?: readonly string[];
+  /** The nodes that come next, before the others: the neighbours of `nodes`. */
+  readonly nearNodes?: readonly string[];
+  /** The edges that can show a label, after `nearNodes`: the edges of `nodes`. The other edges show no label. */
+  readonly nearEdges?: readonly string[];
+}
+
+/** Where a node's label is: below the mark (the default), right of it, above it, or left of it. */
+export type GraphLabelSide = 'below' | 'right' | 'above' | 'left';
+// The order in which the pass tries the sides.
+const LABEL_SIDES: readonly GraphLabelSide[] = ['below', 'right', 'above', 'left'];
+
+export interface GraphLabels {
+  /** The nodes whose labels show, with the side of each. */
+  readonly nodes: ReadonlyMap<string, GraphLabelSide>;
+  /** The edges whose labels show. */
+  readonly edges: ReadonlySet<string>;
+  /** The box of each label that shows, in pixels from the drawing's top left corner. The key is "n:" or "e:" and the id. */
+  readonly boxes: ReadonlyMap<string, GraphBox>;
+}
+
+// For each layout: the order of the pass for the other nodes, and the width of each node's label.
+const labelCaches = new WeakMap<GraphLayout, { order: readonly LaidNode[]; widths: Map<string, number> }>();
+
+/**
+ * The labels that show in a drawing of `width` by `height` pixels that shows the part `view` of the layout. A
+ * greedy pass in a fixed order puts each label where no label and no mark is, or hides it: first the labels of
+ * focus.nodes and focus.edges (these show in each case), then focus.nearNodes, then focus.nearEdges, then the
+ * other nodes by their number of edges (the most first), then by the reading order. A node's label goes to the
+ * first free side of below, right, above and left. The marks of all nodes come before all labels. A label that is
+ * not fully inside the drawing does not show, but for those of focus.nodes and focus.edges. The sizes come from labelWidth(): the pass reads no DOM, and the same input gives the
+ * same labels.
+ */
+export function placeLabels(layout: GraphLayout, view: GraphViewBox, width: number, height: number, focus: GraphLabelFocus = {}): GraphLabels {
+  const nodes = new Map<string, GraphLabelSide>();
+  const edges = new Set<string>();
+  const boxes = new Map<string, GraphBox>();
+  if (!(width > 0 && height > 0 && view.w > 0)) return { nodes, edges, boxes };
+  let cache = labelCaches.get(layout);
+  if (!cache) {
+    cache = { order: [...layout.nodes].sort((a, b) => b.degree - a.degree || a.index - b.index), widths: new Map() };
+    labelCaches.set(layout, cache);
+  }
+  const { order, widths } = cache;
+  const s = width / view.w;
+  const cols = Math.ceil(width / LABEL_CELL_PX);
+  const rows = Math.ceil(height / LABEL_CELL_PX);
+  const cells: number[][] = Array.from({ length: cols * rows }, () => []);
+  // The boxes that are taken, with their owner: a node's mark has the node's position + 1, a label has -1.
+  const x0s: number[] = [];
+  const y0s: number[] = [];
+  const x1s: number[] = [];
+  const y1s: number[] = [];
+  const owners: number[] = [];
+  const clampCol = (x: number) => Math.min(cols - 1, Math.max(0, Math.floor(x / LABEL_CELL_PX)));
+  const clampRow = (y: number) => Math.min(rows - 1, Math.max(0, Math.floor(y / LABEL_CELL_PX)));
+  const onScreen = (x0: number, y0: number, x1: number, y1: number) => x1 > 0 && x0 < width && y1 > 0 && y0 < height;
+  // The mark of another node counts as grown by `grow` pixels (set below).
+  const hits = (x0: number, y0: number, x1: number, y1: number, own: number): boolean => {
+    for (let r = clampRow(y0 - grow); r <= clampRow(y1 + grow); r++)
+      for (let c = clampCol(x0 - grow); c <= clampCol(x1 + grow); c++)
+        for (const b of cells[r * cols + c] ?? []) {
+          const owner = owners[b] ?? -1;
+          if (owner === own) continue;
+          const g = owner > 0 ? grow : 0;
+          if ((x0s[b] ?? 0) - g < x1 && x0 < (x1s[b] ?? 0) + g && (y0s[b] ?? 0) - g < y1 && y0 < (y1s[b] ?? 0) + g) return true;
+        }
+    return false;
+  };
+  const take = (x0: number, y0: number, x1: number, y1: number, own: number) => {
+    const b = x0s.length;
+    x0s.push(x0);
+    y0s.push(y0);
+    x1s.push(x1);
+    y1s.push(y1);
+    owners.push(own);
+    for (let r = clampRow(y0); r <= clampRow(y1); r++) for (let c = clampCol(x0); c <= clampCol(x1); c++) cells[r * cols + c]?.push(b);
+  };
+  const sx = (x: number) => (x - view.x) * s;
+  const sy = (y: number) => (y - view.y) * s;
+
+  const markR = GRAPH_NODE_RADIUS * s + 1.5;
+  const gap = Math.max(LABEL_TOP_PX, LABEL_TOP_UNITS * s);
+  // A label's own mark center is `gap` from the label. Another mark's center must be OTHER_MARK_MARGIN_PX farther:
+  // its box (markR) grows by the rest, after the label's pad.
+  const grow = Math.max(0, gap + OTHER_MARK_MARGIN_PX - markR - LABEL_PAD_PX);
+  const position = new Map<string, number>();
+  layout.nodes.forEach((n, i) => {
+    position.set(n.id, i);
+    const cx = sx(n.x);
+    const cy = sy(n.y);
+    // A mark just off the drawing still names a label near the edge: it counts if its grown box is on the drawing.
+    if (onScreen(cx - markR - grow, cy - markR - grow, cx + markR + grow, cy + markR + grow)) take(cx - markR, cy - markR, cx + markR, cy + markR, i + 1);
+  });
+
+
+  const nodeH = GRAPH_LABEL_PX * LINE_HEIGHT;
+  const edgeH = GRAPH_EDGE_LABEL_PX * LINE_HEIGHT;
+  const free = (x: number, y: number, w: number, h: number, own: number): boolean => {
+    const x0 = x - LABEL_PAD_PX;
+    const y0 = y - LABEL_PAD_PX;
+    const x1 = x + w + LABEL_PAD_PX;
+    const y1 = y + h + LABEL_PAD_PX;
+    return x >= 0 && y >= 0 && x + w <= width && y + h <= height && !hits(x0, y0, x1, y1, own);
+  };
+  const keep = (key: string, x: number, y: number, w: number, h: number) => {
+    take(x - LABEL_PAD_PX, y - LABEL_PAD_PX, x + w + LABEL_PAD_PX, y + h + LABEL_PAD_PX, -1);
+    boxes.set(key, { x: round(x), y: round(y), w: round(w), h: round(h) });
+  };
+  const tryNode = (id: string, always: boolean) => {
+    const n = layout.nodeById.get(id);
+    if (!n || nodes.has(id)) return;
+    let w = widths.get(id);
+    if (w === undefined) {
+      w = labelWidth(labelText(n.label), GRAPH_LABEL_PX);
+      widths.set(id, w);
+    }
+    const cx = sx(n.x);
+    const cy = sy(n.y);
+    const own = (position.get(id) ?? -2) + 1;
+    const at = (side: GraphLabelSide): [number, number] =>
+      side === 'below' ? [cx - w / 2, cy + gap] : side === 'right' ? [cx + gap, cy - nodeH / 2] : side === 'above' ? [cx - w / 2, cy - gap - nodeH] : [cx - gap - w, cy - nodeH / 2];
+    let side = LABEL_SIDES.find((d) => free(...at(d), w, nodeH, own));
+    if (side === undefined && always) side = 'below';
+    if (side === undefined) return;
+    keep(`n:${id}`, ...at(side), w, nodeH);
+    nodes.set(id, side);
+  };
+  const tryEdge = (id: string, always: boolean) => {
+    const e = layout.edgeById.get(id);
+    if (!e || e.label === undefined || edges.has(id)) return;
+    const w = labelWidth(labelText(e.label), GRAPH_EDGE_LABEL_PX);
+    const x = sx(e.labelX) - w / 2;
+    const y = sy(e.labelY) - edgeH / 2;
+    if (!always && !free(x, y, w, edgeH, 0)) return;
+    keep(`e:${id}`, x, y, w, edgeH);
+    edges.add(id);
+  };
+
+  for (const id of focus.nodes ?? []) tryNode(id, true);
+  for (const id of focus.edges ?? []) tryEdge(id, true);
+  for (const id of focus.nearNodes ?? []) tryNode(id, false);
+  for (const id of focus.nearEdges ?? []) tryEdge(id, false);
+  for (const n of order) tryNode(n.id, false);
+  return { nodes, edges, boxes };
+}
+
 // ---------- The view ----------
 
 /** What the user chose: a node, an edge, or nothing. */
@@ -733,6 +980,12 @@ export interface GraphView {
   update(options: Partial<GraphViewOptions>): void;
   /** Moves the focus to a node, or to the current node. */
   focus(nodeId?: string): void;
+  /**
+   * Computes the layout again from the start, with no previous layout, and shows it at the fit. The focus and the
+   * selection stay. Kept nodes never move after a small change, so an app calls it when the user asks for a new
+   * picture, for example after many small changes have made long links.
+   */
+  relayout(): void;
   readonly layout: GraphLayout;
   readonly view: GraphViewBox;
   /** Removes the drawing and its listeners. */
@@ -741,9 +994,6 @@ export interface GraphView {
 
 const SVG = 'http://www.w3.org/2000/svg';
 let mounted = 0;
-// A label is hidden below this size on the screen, in pixels, unless its node is focused, selected or next to one.
-const LABEL_FONT = 13;
-const LABEL_MIN_PX = 9;
 
 const markOf = (shape: GraphShape): { tag: 'rect' | 'path' | 'circle'; attrs: Record<string, string> } => {
   const r = GRAPH_NODE_RADIUS;
@@ -753,7 +1003,6 @@ const markOf = (shape: GraphShape): { tag: 'rect' | 'path' | 'circle'; attrs: Re
   return { tag: 'circle', attrs: { r: String(r) } };
 };
 
-const shortLabel = (s: string): string => (s.length > 24 ? `${s.slice(0, 23)}…` : s);
 const sameSelection = (a: GraphSelection | null | undefined, b: GraphSelection | null | undefined): boolean => (a ?? null) === (b ?? null) || (!!a && !!b && a.type === b.type && a.id === b.id);
 const sameLayoutOptions = (a: GraphViewOptions['layout'], b: GraphViewOptions['layout']): boolean => a?.maxNodes === b?.maxNodes && a?.maxEdges === b?.maxEdges;
 const sameStrings = (a: Partial<GraphStrings> | undefined, b: Partial<GraphStrings> | undefined): boolean => {
@@ -802,8 +1051,10 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
   };
   const has = (parent: Node, child: Element | null): boolean => child !== null && parent.contains(child);
 
-  // The frame: the toolbar, the status line, the drawing, the keys and the table.
+  // The frame: the toolbar with the hint of the edit buttons beside it, the status line, the drawing, the keys and
+  // the table.
   const root = el('div', { class: 'graph' });
+  const head = el('div', { class: 'graph-head' });
   const bar = el('div', { class: 'graph-bar', role: 'toolbar', 'aria-controls': `${uid}-svg` });
   const btn = () => el('button', { type: 'button', class: 'btn btn-sm' });
   const zoomInBtn = btn();
@@ -815,6 +1066,14 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
   // disabled, so that it keeps the focus and tells why it does nothing.
   const linkBtn = btn();
   const removeBtn = btn();
+  // The hint tells why an edit button is held, with 1 part for each button (its aria-describedby). It is no live
+  // region: the status line tells the steps of a new link.
+  const hint = el('p', { class: 'graph-hint' });
+  const linkHint = el('span', { id: `${uid}-hint-link` });
+  const removeHint = el('span', { id: `${uid}-hint-remove` });
+  hint.append(linkHint, removeHint);
+  linkBtn.setAttribute('aria-describedby', `${uid}-hint-link`);
+  removeBtn.setAttribute('aria-describedby', `${uid}-hint-remove`);
   const status = el('p', { class: 'graph-status', role: 'status' });
   const svg = svgEl('svg', { class: 'graph-canvas', id: `${uid}-svg`, role: 'application', 'aria-describedby': `${uid}-keys`, preserveAspectRatio: 'xMidYMid meet' });
   const ground = svgEl('rect', { class: 'graph-ground' });
@@ -826,7 +1085,8 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
   const summary = el('summary');
   details.append(summary);
   bar.append(zoomInBtn, zoomOutBtn, fitBtn);
-  root.append(bar, status, svg, keys, details);
+  head.append(bar);
+  root.append(head, status, svg, keys, details);
   container.append(root);
 
   const node = (id: string) => layout.nodeById.get(id);
@@ -836,15 +1096,56 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
 
   // The part of the layout that the drawing shows: the view, grown to the shape of the drawing
   // (preserveAspectRatio "xMidYMid meet").
-  const visible = (): GraphViewBox => {
-    const r = svg.getBoundingClientRect();
+  const visibleIn = (r: { width: number; height: number }): GraphViewBox => {
     if (!r.width || !r.height) return view;
     const scale = Math.max(view.w / r.width, view.h / r.height);
     const w = r.width * scale;
     const h = r.height * scale;
     return { x: view.x + view.w / 2 - w / 2, y: view.y + view.h / 2 - h / 2, w, h };
   };
+  // The size of the drawing in pixels. It is read at each new layout and when the ResizeObserver tells a new size,
+  // so that a zoom, a pan or a move of the focus reads no layout from the DOM.
+  let size = { width: 0, height: 0 };
+  const measure = () => {
+    const r = svg.getBoundingClientRect();
+    size = { width: r.width, height: r.height };
+  };
+  const visible = (): GraphViewBox => visibleIn(size);
 
+  // The labels: placeLabels() chooses them at each change of the view, the size, the focus, the selection and
+  // the layout. A node whose label does not show has data-label "hidden", and a node whose label is not below its
+  // mark has its side ("right", "above", "left"). An edge whose label shows has data-label "shown". Only the
+  // elements whose state differs change.
+  let labelFocus: GraphLabelFocus = {};
+  let shownLabels = new Map<string, string>();
+  const drawLabels = () => {
+    const r = size;
+    // The value of data-label for each element that has one: a node's label that is hidden or not below its mark,
+    // and an edge's label that shows.
+    const next = new Map<string, string>();
+    if (r.width > 0 && r.height > 0) {
+      const placed = placeLabels(layout, visibleIn(r), r.width, r.height, labelFocus);
+      for (const n of layout.nodes) {
+        const side = placed.nodes.get(n.id) ?? 'hidden';
+        if (side !== 'below') next.set(`n:${n.id}`, side);
+      }
+      for (const id of placed.edges) next.set(`e:${id}`, 'shown');
+    } else {
+      // A drawing with no size yet: each node's label, and the labels of the edges near the focus.
+      for (const id of [...(labelFocus.edges ?? []), ...(labelFocus.nearEdges ?? [])]) next.set(`e:${id}`, 'shown');
+    }
+    for (const k of shownLabels.keys()) if (!next.has(k)) itemEl(k)?.removeAttribute('data-label');
+    const kept = new Map<string, string>();
+    for (const [k, v] of next) {
+      const g = itemEl(k);
+      if (!g) continue;
+      if (shownLabels.get(k) !== v) g.setAttribute('data-label', v);
+      kept.set(k, v);
+    }
+    shownLabels = kept;
+  };
+
+  let shownUnit = '';
   const drawView = () => {
     svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
     // The ground takes the clicks and the drags of the empty space; it is larger than each view at this zoom.
@@ -852,20 +1153,17 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
     ground.setAttribute('y', String(view.y - view.h));
     ground.setAttribute('width', String(3 * view.w));
     ground.setAttribute('height', String(3 * view.h));
-    // At a small zoom, the labels are too small to read: css/graph.css hides them, but for the nodes near the focus
-    // and the selection.
-    // The labels that stay get --graph-unit, the units of the layout in 1 pixel, so that they keep their size in
-    // pixels. The property is set through the CSSOM, which a CSP without 'unsafe-inline' permits.
-    const r = svg.getBoundingClientRect();
-    const unitsPerPx = r.width > 0 ? visible().w / r.width : 0;
-    const far = unitsPerPx > 0 && LABEL_FONT / unitsPerPx < LABEL_MIN_PX;
-    if (far) {
-      svg.setAttribute('data-far', 'true');
-      svg.style.setProperty('--graph-unit', String(round(unitsPerPx * 100) / 100));
-    } else {
-      svg.removeAttribute('data-far');
-      svg.style.removeProperty('--graph-unit');
+    // The labels keep their size in pixels at each zoom: --graph-unit is the units of the layout in 1 pixel. The
+    // property is set through the CSSOM, which a CSP without 'unsafe-inline' permits.
+    const r = size;
+    // The property is set only when its text changes: a pan keeps it, and so needs no new style for each label.
+    const unit = r.width > 0 ? String(Math.round((visibleIn(r).w / r.width) * 1000) / 1000) : '';
+    if (unit !== shownUnit) {
+      if (unit) svg.style.setProperty('--graph-unit', unit);
+      else svg.style.removeProperty('--graph-unit');
+      shownUnit = unit;
     }
+    drawLabels();
   };
   const setView = (next: GraphViewBox) => {
     view = next;
@@ -884,13 +1182,37 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
     if (shownSel === key) shownSel = null;
     if (shownLink === key) shownLink = null;
     shownNear.delete(key);
+    shownLabels.delete(key);
+  };
+
+  // The Tab stop of a drawing that never had the focus: the selected node, else the node nearest to the top left
+  // corner of the layout (the first in the reading order of the picture).
+  const firstStop = (): Current | null => {
+    const sel = selected();
+    if (sel?.type === 'node' && layout.nodeById.has(sel.id)) return { type: 'node', id: sel.id };
+    const b = layout.bounds;
+    let best: LaidNode | undefined;
+    let bestD = Infinity;
+    for (const n of layout.nodes) {
+      const d = (n.x - b.x) ** 2 + (n.y - b.y) ** 2;
+      if (d < bestD) {
+        best = n;
+        bestD = d;
+      }
+    }
+    return best ? { type: 'node', id: best.id } : null;
   };
 
   // A key whose element does not exist yet counts as not shown, so that the next drawState marks the new element.
   const shownIfDrawn = (key: string | null): string | null => (itemEl(key) ? key : null);
-  const drawState = () => {
+  // focusIn: the drawing holds the focus. Only then the current item counts as near. `current` stays the item that
+  // had the focus last. The Tab stop is the selected node while the focus is outside the drawing, else `current`.
+  let stateFocusIn = false;
+  const drawState = (focusIn = has(svg, doc.activeElement)) => {
+    stateFocusIn = focusIn;
     const sel = selected();
-    const tab = current ? keyOf(current) : null;
+    const stop: Current | null = !focusIn && sel?.type === 'node' && nodeEls.has(sel.id) ? { type: 'node', id: sel.id } : current;
+    const tab = stop ? keyOf(stop) : null;
     if (tab !== shownTab) {
       itemEl(shownTab)?.setAttribute('tabindex', '-1');
       itemEl(tab)?.setAttribute('tabindex', '0');
@@ -908,27 +1230,45 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
       itemEl(linkKey)?.setAttribute('data-link-source', 'true');
       shownLink = shownIfDrawn(linkKey);
     }
-    // Near: the focused and the selected node, their edges and their neighbours.
+    // Near: the selected node, and the focused node while the drawing holds the focus, with their edges and their
+    // neighbours.
     const near = new Set<string>();
-    for (const id of [sel?.type === 'node' ? sel.id : null, current?.type === 'node' ? current.id : (current?.anchor ?? null)]) {
-      if (id === null || !nodeEls.has(id)) continue;
+    const centers: string[] = [];
+    const nearNodes: string[] = [];
+    const nearEdges: string[] = [];
+    const focusedId = !focusIn ? null : current?.type === 'node' ? current.id : (current?.anchor ?? null);
+    for (const id of [sel?.type === 'node' ? sel.id : null, focusedId]) {
+      if (id === null || !nodeEls.has(id) || near.has(`n:${id}`)) continue;
       near.add(`n:${id}`);
+      centers.push(id);
+    }
+    for (const id of centers)
       for (const e of edgesOf(layout, id)) {
         near.add(`e:${e.id}`);
-        near.add(`n:${otherEnd(e, id)}`);
+        nearEdges.push(e.id);
+        const other = otherEnd(e, id);
+        if (!near.has(`n:${other}`)) nearNodes.push(other);
+        near.add(`n:${other}`);
       }
-    }
     for (const k of shownNear) if (!near.has(k)) itemEl(k)?.removeAttribute('data-near');
     for (const k of near) if (!shownNear.has(k)) itemEl(k)?.setAttribute('data-near', 'true');
     shownNear = near;
+    const pinnedEdges = [sel?.type === 'edge' ? sel.id : null, focusIn && current?.type === 'edge' ? current.id : null].filter((id): id is string => id !== null);
+    labelFocus = { nodes: centers, edges: pinnedEdges, nearNodes, nearEdges };
+    drawLabels();
 
     linkBtn.setAttribute('aria-disabled', String(sel?.type !== 'node' || linkSource !== null));
     removeBtn.setAttribute('aria-disabled', String(sel?.type !== 'edge'));
+    // The hint: the reason of each held edit button, or the next step of a new link.
+    const linkText = linkSource !== null ? strings.hintLinkTarget : sel?.type === 'node' ? '' : strings.hintStartLink;
+    const removeText = sel?.type === 'edge' && linkSource === null ? '' : strings.hintRemoveLink;
+    if (linkHint.textContent !== linkText) linkHint.textContent = linkText;
+    if (removeHint.textContent !== removeText) removeHint.textContent = removeText;
     const shown = layout.nodes.length;
     const lines: string[] = [];
     if (opts.notice) lines.push(opts.notice);
     if (!shown) lines.push(strings.empty);
-    if (layout.cut.nodes || layout.cut.edges) lines.push(strings.cut(layout.cut, shown, layout.edges.length));
+    if (layout.cut.nodes || layout.cut.edges) lines.push(strings.cut(layout.cut, shown, layout.edges.length, strings.number));
     const source = linkSource === null ? undefined : node(linkSource);
     if (source) lines.push(strings.linkPrompt(source));
     // The same text again is not set again, so that a screen reader does not read it again.
@@ -939,7 +1279,8 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
 
   const focusItem = (to: Current | null) => {
     current = to;
-    drawState();
+    // The focus goes into the drawing now: the state is drawn as it is with the focus.
+    drawState(true);
     if (!to) return;
     const target = to.type === 'node' ? nodeEls.get(to.id) : edgeEls.get(to.id);
     const n = to.type === 'node' ? node(to.id) : undefined;
@@ -952,6 +1293,8 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
       if (next !== seen) setView(panView(view, next.x - seen.x, next.y - seen.y));
     }
     target?.focus({ preventScroll: true });
+    // The focus call fails in a hidden container: then the state is drawn as it is without the focus.
+    if (!has(svg, doc.activeElement)) drawState(false);
   };
 
   const chooseNode = (id: string) => {
@@ -986,10 +1329,10 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
   const paintNode = (g: SVGGElement, n: LaidNode) => {
     g.setAttribute('class', `graph-node graph-tone-${n.tone}`);
     g.setAttribute('transform', `translate(${n.x} ${n.y})`);
-    g.setAttribute('aria-label', strings.nodeName(n));
+    g.setAttribute('aria-label', strings.nodeName(n, strings.number));
     const mark = markOf(n.shape);
     const label = svgEl('text', { class: 'graph-label', y: String(GRAPH_NODE_RADIUS + 16), 'aria-hidden': 'true' });
-    label.textContent = shortLabel(n.label);
+    label.textContent = labelText(n.label);
     g.replaceChildren(svgEl('circle', { class: 'graph-ring', r: String(GRAPH_NODE_RADIUS + 5) }), svgEl(mark.tag, { class: 'graph-mark', ...mark.attrs }), label);
   };
   const makeEdge = (id: string): SVGGElement => {
@@ -1019,7 +1362,7 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
     if (e.arrow) parts.push(svgEl('path', { class: 'graph-arrow', d: e.arrow }));
     if (e.label !== undefined) {
       const label = svgEl('text', { class: 'graph-edge-label', x: String(e.labelX), y: String(e.labelY), 'aria-hidden': 'true' });
-      label.textContent = shortLabel(e.label);
+      label.textContent = labelText(e.label);
       parts.push(label);
     }
     g.replaceChildren(...parts);
@@ -1044,7 +1387,19 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
     return best ? { type: 'node', id: best.id } : null;
   };
 
+  // While the sync runs, the removal of the focused element fires a focusout (Chromium does): it is ignored, and
+  // the sync moves the focus itself.
+  let syncing = false;
   const syncGraph = (old: GraphLayout) => {
+    syncing = true;
+    try {
+      syncElements(old);
+    } finally {
+      syncing = false;
+    }
+  };
+  const syncElements = (old: GraphLayout) => {
+    measure();
     const focusInside = has(svg, doc.activeElement);
     for (const [id, g] of nodeEls)
       if (!layout.nodeById.has(id)) {
@@ -1078,10 +1433,9 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
     }
     if (current?.type === 'edge' && !edgeEls.has(current.id)) current = fallback(current.anchor, old);
     else if (current?.type === 'node' && !nodeEls.has(current.id)) current = fallback(current.id, old);
-    const first = layout.nodes[0];
-    if (!current && first) current = { type: 'node', id: first.id };
+    current ??= firstStop();
     if (linkSource !== null && !nodeEls.has(linkSource)) linkSource = null;
-    summary.textContent = strings.textSummary(layout.nodes.length, layout.edges.length);
+    summary.textContent = strings.textSummary(layout.nodes.length, layout.edges.length, strings.number);
     if (details.open) drawTable();
     drawView();
     if (focusInside && current) focusItem(current);
@@ -1166,6 +1520,17 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
   };
   listen(details, 'toggle', () => {
     if (details.open && tableLayout !== layout) drawTable();
+  });
+
+  // The focus comes into the drawing or goes out of it: the current item counts as near only while it is inside.
+  // The listeners are on the root, not on the SVG: Chromium makes an SVG element with a focus listener a Tab stop.
+  listen(root, 'focusin', (event) => {
+    if (!stateFocusIn && has(svg, event.target as Element | null)) drawState(true);
+  });
+  listen(root, 'focusout', (event) => {
+    // relatedTarget is the element that gets the focus, or null.
+    const to = (event as FocusEvent).relatedTarget as Element | null;
+    if (!syncing && stateFocusIn && !has(svg, to)) drawState(false);
   });
 
   // The keys of the drawing. Each key that the component uses has preventDefault, so the page does not scroll.
@@ -1275,11 +1640,15 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
 
   const placeEditButtons = () => {
     const inBar = linkBtn.parentNode === bar;
-    if (opts.editable && !inBar) bar.append(linkBtn, removeBtn);
+    if (opts.editable && !inBar) {
+      bar.append(linkBtn, removeBtn);
+      head.append(hint);
+    }
     if (!opts.editable && inBar) {
       const hadFocus = has(bar, doc.activeElement) && (doc.activeElement === linkBtn || doc.activeElement === removeBtn);
       linkBtn.remove();
       removeBtn.remove();
+      hint.remove();
       if (linkSource !== null) linkSource = null;
       if (hadFocus && current) focusItem(current);
     }
@@ -1300,7 +1669,10 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
   // The size of the drawing changes what a label measures on the screen.
   const Observer = doc.defaultView?.ResizeObserver;
   if (Observer) {
-    const ro = new Observer(() => drawView());
+    const ro = new Observer(() => {
+      measure();
+      drawView();
+    });
     ro.observe(svg);
     cleanups.push(() => ro.disconnect());
   }
@@ -1341,6 +1713,13 @@ export function mountGraph(container: HTMLElement, initial: GraphViewOptions): G
     },
     get layout() {
       return layout;
+    },
+    relayout() {
+      const old = layout;
+      layout = layoutGraph(opts.input, opts.layout);
+      fit = fitView(layout);
+      view = fit;
+      syncGraph(old);
     },
     get view() {
       return view;

@@ -68,11 +68,17 @@ export class FakeElement {
     this.text = '';
     this.append(...nodes);
   }
-  /** Takes the element out of its parent. If the focus was in it, the focus goes to nothing, as in a browser. */
+  /**
+   * Takes the element out of its parent. If the focus was in it, the focused element gets focusout (it bubbles,
+   * relatedTarget null) while it is still in the document, and the focus goes to nothing, as in Chromium.
+   */
   remove(): void {
     if (!this.parentNode) return;
     const active = this.ownerDocument.activeElement;
-    if (active && this.contains(active)) this.ownerDocument.activeElement = null;
+    if (active && this.contains(active)) {
+      active.dispatch(new FakeEvent('focusout', { relatedTarget: null }));
+      this.ownerDocument.activeElement = null;
+    }
     this.parentNode.children = this.parentNode.children.filter((c) => c !== this);
     this.parentNode = null;
   }
@@ -93,6 +99,9 @@ export class FakeElement {
   removeEventListener(type: string, fn: Listener): void {
     this.listeners.set(type, (this.listeners.get(type) ?? []).filter((f) => f !== fn));
   }
+  hasListener(type: string): boolean {
+    return (this.listeners.get(type) ?? []).length > 0;
+  }
   ownListenerCount(): number {
     let n = 0;
     for (const list of this.listeners.values()) n += list.length;
@@ -104,14 +113,30 @@ export class FakeElement {
     for (let at: FakeElement | null = this; at && !event.stopped; at = at.parentNode) for (const fn of at.listeners.get(event.type) ?? []) fn(event);
     return event;
   }
-  /** Takes the focus, as a browser does: not for an element outside the document, hidden, or disabled. */
+  /**
+   * Takes the focus, as a browser does: not for an element outside the document, hidden, or disabled, and no
+   * events for the element that has the focus. The events come in the order of a browser: focusout on the element
+   * that had the focus (it bubbles), focus on this element (it does not bubble), then focusin on it (it bubbles).
+   * relatedTarget is the other element.
+   */
   focus(): void {
     if (!this.ownerDocument.body.contains(this) || this.disabled) return;
     for (let at: FakeElement | null = this; at; at = at.parentNode) if (at.hidden) return;
+    const before = this.ownerDocument.activeElement;
+    if (before === this) return;
+    before?.dispatch(new FakeEvent('focusout', { relatedTarget: this }));
     this.ownerDocument.activeElement = this;
-    for (const fn of this.listeners.get('focus') ?? []) fn(new FakeEvent('focus'));
+    for (const fn of this.listeners.get('focus') ?? []) fn(new FakeEvent('focus', { relatedTarget: before }));
+    this.dispatch(new FakeEvent('focusin', { relatedTarget: before }));
+  }
+  /** Gives the focus away, as blur() does: focusout with no relatedTarget. */
+  blur(): void {
+    if (this.ownerDocument.activeElement !== this) return;
+    this.ownerDocument.activeElement = null;
+    this.dispatch(new FakeEvent('focusout', { relatedTarget: null }));
   }
   getBoundingClientRect() {
+    this.ownerDocument.layoutReads++;
     return { left: 0, top: 0, width: 800, height: 480 };
   }
   setPointerCapture(): void {}
@@ -136,6 +161,8 @@ export class FakeElement {
 
 export class FakeDocument {
   activeElement: FakeElement | null = null;
+  /** The number of calls of getBoundingClientRect: each one can force a layout in a browser. */
+  layoutReads = 0;
   readonly body: FakeElement = new FakeElement(this, 'body', null);
   createElement(tag: string): FakeElement {
     return new FakeElement(this, tag, null);
